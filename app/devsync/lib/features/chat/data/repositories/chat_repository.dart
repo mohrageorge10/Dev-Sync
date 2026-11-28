@@ -18,6 +18,10 @@ class ChatRepository {
   final FirestoreService _firestore;
   final FirebaseAuthService _auth;
 
+  String? _cachedDirectChatsUid;
+  Stream<List<DirectChatThread>>? _cachedDirectChatsStream;
+  List<DirectChatThread>? _lastDirectChats;
+
   String? get currentUserId => _auth.currentUserId;
 
   String _teamMessagesPath(String teamId) =>
@@ -231,28 +235,40 @@ class ChatRepository {
     return chatId;
   }
 
-  // Real-time stream of all direct chats for the current user (sorted by latest message).
+  // Real-time stream of all direct chats for the current user (cached broadcast to avoid duplicate listeners).
   Stream<List<DirectChatThread>> watchMyDirectChats() {
     final uid = _auth.currentUserId;
     if (uid == null) return const Stream.empty();
-    return _firestore
-        .collectionStream(
-          collectionPath: directChatsCollection,
-          queryBuilder: (q) => q.where('participantIds', arrayContains: uid),
-        )
-        .map((docs) {
-          final threads = docs
-              .map((d) => DirectChatThread.fromFirestore(d, currentUid: uid))
-              .where((t) => t.peerId.isNotEmpty)
-              .toList();
-          threads.sort((a, b) {
-            final ta = a.lastMessageAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-            final tb = b.lastMessageAt ?? DateTime.fromMillisecondsSinceEpoch(0);
-            return tb.compareTo(ta);
-          });
-          return threads;
-        });
+    if (_cachedDirectChatsUid != uid || _cachedDirectChatsStream == null) {
+      _cachedDirectChatsUid = uid;
+      _lastDirectChats = null;
+      _cachedDirectChatsStream = _firestore
+          .collectionStream(
+            collectionPath: directChatsCollection,
+            queryBuilder: (q) => q.where('participantIds', arrayContains: uid),
+          )
+          .map((docs) {
+            final threads = docs
+                .map((d) => DirectChatThread.fromFirestore(d, currentUid: uid))
+                .where((t) => t.peerId.isNotEmpty)
+                .toList();
+            threads.sort((a, b) {
+              final ta =
+                  a.lastMessageAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+              final tb =
+                  b.lastMessageAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+              return tb.compareTo(ta);
+            });
+            _lastDirectChats = threads;
+            return threads;
+          })
+          .asBroadcastStream();
+    }
+    return _cachedDirectChatsStream!;
   }
+
+  List<DirectChatThread> get lastDirectChats =>
+      _lastDirectChats ?? const <DirectChatThread>[];
 
   // Real-time stream of messages inside a 1-on-1 direct chat.
   Stream<List<ChatMessage>> watchDirectMessages(String chatId) {

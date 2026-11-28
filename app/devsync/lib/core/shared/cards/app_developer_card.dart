@@ -1,3 +1,4 @@
+import 'package:devsync/core/shared/glass/app_glass.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:flutter/material.dart';
@@ -29,20 +30,9 @@ class DeveloperProfileCard extends StatelessWidget {
     final avatarColor = AppColors.avatarColorFor(name);
     final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : '?';
 
-    return Container(
+    return GlassContainer(
+      borderRadius: 18,
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: c.backgroundPrimary,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: c.border),
-        boxShadow: [
-          BoxShadow(
-            color: c.primary.withValues(alpha: 0.045),
-            blurRadius: 12,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

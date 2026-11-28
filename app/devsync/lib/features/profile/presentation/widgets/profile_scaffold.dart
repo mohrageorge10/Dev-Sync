@@ -1,4 +1,7 @@
+import 'dart:ui';
+
 import 'package:devsync/core/shared/app_bar/devsync_logo.dart';
+import 'package:devsync/core/shared/glass/app_glass.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:flutter/material.dart';
@@ -11,6 +14,7 @@ class ProfileScaffold extends StatelessWidget {
     required this.child,
     this.footer,
     this.actions,
+    this.endDrawer,
     this.showBack = true,
     this.showBrandLogo = false,
   });
@@ -19,17 +23,29 @@ class ProfileScaffold extends StatelessWidget {
   final Widget child;
   final Widget? footer;
   final List<Widget>? actions;
+  final Widget? endDrawer;
   final bool showBack;
   final bool showBrandLogo;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Scaffold(
-      backgroundColor: c.surface,
+      backgroundColor: Colors.transparent,
+      extendBodyBehindAppBar: true,
+      endDrawer: endDrawer,
       appBar: AppBar(
-        backgroundColor: c.backgroundPrimary,
+        backgroundColor: c.backgroundPrimary.withValues(
+          alpha: isDark ? 0.65 : 0.72,
+        ),
+        flexibleSpace: ClipRect(
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+            child: const SizedBox.expand(),
+          ),
+        ),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -54,29 +70,42 @@ class ProfileScaffold extends StatelessWidget {
         actions: actions,
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(1),
-          child: Container(height: 1, color: c.border),
+          child: Container(
+            height: 1,
+            color: isDark
+                ? Colors.white.withValues(alpha: 0.08)
+                : Colors.white.withValues(alpha: 0.75),
+          ),
         ),
       ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
-                child: child,
-              ),
-            ),
-            if (footer != null)
-              Container(
-                padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
-                decoration: BoxDecoration(
-                  color: c.backgroundPrimary,
-                  border: Border(top: BorderSide(color: c.border)),
+      body: GlassScaffoldBackground(
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(
+                    16,
+                    14,
+                    16,
+                    footer == null ? 100 : 24,
+                  ),
+                  child: child,
                 ),
-                child: footer,
               ),
-          ],
+              if (footer != null)
+                Container(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+                  decoration: BoxDecoration(
+                    color: c.backgroundPrimary,
+                    border: Border(top: BorderSide(color: c.border)),
+                  ),
+                  child: footer,
+                ),
+            ],
+          ),
         ),
       ),
     );

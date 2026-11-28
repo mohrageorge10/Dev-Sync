@@ -11,6 +11,7 @@ import 'package:devsync/features/profile/presentation/widgets/behance/behance_po
 import 'package:devsync/features/profile/presentation/widgets/github/github_summary_card.dart';
 import 'package:devsync/features/profile/presentation/widgets/profile_buttons.dart';
 import 'package:devsync/features/profile/presentation/widgets/profile_scaffold.dart';
+import 'package:devsync/features/profile/presentation/widgets/snapshot/profile_menu_drawer.dart';
 import 'package:devsync/features/profile/presentation/widgets/snapshot/snapshot_credentials_section.dart';
 import 'package:devsync/features/profile/presentation/widgets/snapshot/snapshot_header_card.dart';
 import 'package:devsync/features/profile/presentation/widgets/snapshot/snapshot_skills_section.dart';
@@ -36,6 +37,10 @@ class DeveloperSnapshotScreen extends StatelessWidget {
       title: 'My Profile',
       showBack: !embedded,
       showBrandLogo: embedded,
+      endDrawer: ProfileMenuDrawer(
+        profile: profile,
+        onSignOut: () => _confirmSignOut(context, profile),
+      ),
       actions: [
         IconButton(
           tooltip: 'Edit profile',
@@ -45,10 +50,12 @@ class DeveloperSnapshotScreen extends StatelessWidget {
             onProfileUpdated?.call();
           },
         ),
-        IconButton(
-          tooltip: 'Sign out',
-          icon: Icon(Icons.logout_rounded, size: 20, color: c.error),
-          onPressed: () => _confirmSignOut(context, profile),
+        Builder(
+          builder: (scaffoldCtx) => IconButton(
+            tooltip: 'Menu',
+            icon: Icon(Icons.menu_rounded, size: 22, color: c.textPrimary),
+            onPressed: () => Scaffold.of(scaffoldCtx).openEndDrawer(),
+          ),
         ),
       ],
       child: profile.isLoading
