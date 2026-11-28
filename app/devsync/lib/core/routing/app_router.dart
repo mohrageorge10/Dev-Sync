@@ -56,6 +56,7 @@ import 'package:devsync/features/profile/presentation/screens/github/review_skil
 import 'package:devsync/features/profile/presentation/screens/project_interests_screen.dart';
 import 'package:devsync/features/profile/presentation/screens/skills_expertise_screen.dart';
 import 'package:devsync/features/profile/presentation/screens/technical_profile_screen.dart';
+import 'package:devsync/features/settings/presentation/screens/settings_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -367,6 +368,12 @@ class AppRouter {
       case AppRoutes.saved:
         return AppPageRoute(
           builder: (_) => const SavedScreen(),
+          settings: settings,
+        );
+
+      case AppRoutes.settings:
+        return AppPageRoute(
+          builder: (_) => const SettingsScreen(),
           settings: settings,
         );
 
