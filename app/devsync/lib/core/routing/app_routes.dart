@@ -60,4 +60,5 @@ class AppRoutes {
   static const String teamChat = '/chat/team';
   static const String trackCommunities = '/communities';
   static const String saved = '/saved';
+  static const String settings = '/settings';
 }

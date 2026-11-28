@@ -431,6 +431,7 @@ class DiscoverRepository {
           (docs) => docs
               .where((d) => (d['id'] ?? d[FirebaseConstants.fieldUid]) != uid)
               .map(DeveloperModel.fromFirestore)
+              .where((dev) => dev.openToCollaborate)
               .toList(),
         );
   }

@@ -1,7 +1,6 @@
 import 'dart:ui';
 
 import 'package:devsync/core/routing/app_routes.dart';
-import 'package:devsync/core/shared/feedback/app_feedback.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/core/theme/theme_controller.dart';
@@ -18,6 +17,32 @@ class ProfileMenuDrawer extends StatelessWidget {
 
   final ProfileController profile;
   final VoidCallback onSignOut;
+
+  // Present the drawer above the root shell (including floating bottom nav).
+  static Future<void> show(
+    BuildContext context, {
+    required ProfileController profile,
+    required VoidCallback onSignOut,
+  }) {
+    return showGeneralDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Profile Menu',
+      barrierColor: Colors.black.withValues(alpha: 0.32),
+      transitionDuration: const Duration(milliseconds: 240),
+      pageBuilder: (ctx, _, _) => Align(
+        alignment: Alignment.centerRight,
+        child: ProfileMenuDrawer(profile: profile, onSignOut: onSignOut),
+      ),
+      transitionBuilder: (_, anim, _, child) {
+        final offset = Tween<Offset>(
+          begin: const Offset(1, 0),
+          end: Offset.zero,
+        ).animate(CurvedAnimation(parent: anim, curve: Curves.easeOutCubic));
+        return SlideTransition(position: offset, child: child);
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -161,11 +186,7 @@ class ProfileMenuDrawer extends StatelessWidget {
                     ),
                     onTap: () {
                       Navigator.of(context).pop();
-                      AppFeedback.show(
-                        context,
-                        message: 'Full Settings screen coming in the next phase!',
-                        type: AppFeedbackType.info,
-                      );
+                      Navigator.of(context).pushNamed(AppRoutes.settings);
                     },
                   ),
                   const Spacer(),

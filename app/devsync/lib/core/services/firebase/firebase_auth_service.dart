@@ -144,6 +144,30 @@ class FirebaseAuthService {
     await user.updatePassword(newPassword);
   }
 
+  Future<void> reauthenticateWithPassword({
+    required String currentPassword,
+  }) async {
+    final User? user = currentUser;
+    final String? email = user?.email?.trim();
+    if (user == null || email == null || email.isEmpty) {
+      throw FirebaseAuthException(
+        code: 'no-current-user',
+        message: 'No email/password account found.',
+      );
+    }
+    // Use signInWithEmailAndPassword directly for reliable re-auth across Android, iOS, Web & Windows.
+    await auth.signInWithEmailAndPassword(
+      email: email,
+      password: currentPassword,
+    );
+  }
+
+  Future<void> deleteCurrentUser() async {
+    final User? user = currentUser;
+    if (user == null) return;
+    await user.delete();
+  }
+
   // ================= Email Verification =================
 
   Future<void> sendEmailVerification() async {

@@ -22,6 +22,7 @@ class PresenceService {
   Timer? _heartbeat;
   String? _activeUid;
   bool _started = false;
+  bool _showOnlineStatus = true;
 
   // Consider a user online if flagged online and last seen within 75 seconds.
   static bool isRecentlyOnline(bool isOnline, DateTime? lastSeen) {
@@ -77,6 +78,14 @@ class PresenceService {
     );
   }
 
+  // Respect the user's Show Online Status privacy setting immediately.
+  Future<void> setShowOnlineStatus(bool show) async {
+    _showOnlineStatus = show;
+    final uid = _activeUid ?? _auth.currentUserId;
+    if (uid == null) return;
+    await _writePresence(uid, show);
+  }
+
   // Explicitly mark the current user offline (e.g. right before sign-out).
   Future<void> goOffline() async {
     _heartbeat?.cancel();
@@ -97,7 +106,22 @@ class PresenceService {
   Future<void> _setOnline(bool online) async {
     final uid = _activeUid ?? _auth.currentUserId;
     if (uid == null) return;
-    await _writePresence(uid, online);
+    if (online) {
+      try {
+        final doc = await _firestore.getDocument(
+          collectionPath: FirebaseConstants.usersCollection,
+          docId: uid,
+        );
+        final settings = doc?['settings'];
+        if (settings is Map && settings['showOnlineStatus'] == false) {
+          _showOnlineStatus = false;
+          await _writePresence(uid, false);
+          return;
+        }
+        _showOnlineStatus = true;
+      } catch (_) {}
+    }
+    await _writePresence(uid, online && _showOnlineStatus);
   }
 
   Future<void> _writePresence(String uid, bool online) async {

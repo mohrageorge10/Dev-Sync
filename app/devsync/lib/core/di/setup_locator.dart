@@ -20,6 +20,7 @@ import 'package:devsync/features/my_teams/data/app_state.dart';
 import 'package:devsync/features/my_teams/data/repositories/teams_repository.dart';
 import 'package:devsync/features/profile/data/repositories/profile_repository.dart';
 import 'package:devsync/features/profile/presentation/cubit/profile_controller.dart';
+import 'package:devsync/features/settings/data/repositories/settings_repository.dart';
 import 'package:dio/dio.dart';
 
 void setupLocator() {
@@ -133,6 +134,14 @@ void setupLocator() {
   // Track Communities Repository
   ServiceLocator.registerLazySingleton<CommunityRepository>(
     () => CommunityRepository(
+      firestoreService: ServiceLocator.get<FirestoreService>(),
+      authService: ServiceLocator.get<FirebaseAuthService>(),
+    ),
+  );
+
+  // App Settings Repository
+  ServiceLocator.registerLazySingleton<SettingsRepository>(
+    () => SettingsRepository(
       firestoreService: ServiceLocator.get<FirestoreService>(),
       authService: ServiceLocator.get<FirebaseAuthService>(),
     ),

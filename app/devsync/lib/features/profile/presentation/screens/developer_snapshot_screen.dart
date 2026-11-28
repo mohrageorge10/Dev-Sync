@@ -37,10 +37,6 @@ class DeveloperSnapshotScreen extends StatelessWidget {
       title: 'My Profile',
       showBack: !embedded,
       showBrandLogo: embedded,
-      endDrawer: ProfileMenuDrawer(
-        profile: profile,
-        onSignOut: () => _confirmSignOut(context, profile),
-      ),
       actions: [
         IconButton(
           tooltip: 'Edit profile',
@@ -50,11 +46,13 @@ class DeveloperSnapshotScreen extends StatelessWidget {
             onProfileUpdated?.call();
           },
         ),
-        Builder(
-          builder: (scaffoldCtx) => IconButton(
-            tooltip: 'Menu',
-            icon: Icon(Icons.menu_rounded, size: 22, color: c.textPrimary),
-            onPressed: () => Scaffold.of(scaffoldCtx).openEndDrawer(),
+        IconButton(
+          tooltip: 'Menu',
+          icon: Icon(Icons.menu_rounded, size: 22, color: c.textPrimary),
+          onPressed: () => ProfileMenuDrawer.show(
+            context,
+            profile: profile,
+            onSignOut: () => _confirmSignOut(context, profile),
           ),
         ),
       ],

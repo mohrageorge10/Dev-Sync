@@ -53,6 +53,8 @@ class DeveloperModel {
     this.cvFileName,
     this.isOnline = false,
     this.lastSeen,
+    this.openToCollaborate = true,
+    this.allowDirectMessages = true,
     this.githubAnalysis,
     this.behanceProfile,
     this.projects = const [],
@@ -114,10 +116,18 @@ class DeveloperModel {
     } else if (rawLastSeen is String) {
       lastSeen = DateTime.tryParse(rawLastSeen);
     }
-    final isOnline = PresenceService.isRecentlyOnline(
-      map[FirebaseConstants.fieldIsOnline] == true,
-      lastSeen,
-    );
+    final rawSettings = map['settings'];
+    final settingsMap =
+        rawSettings is Map ? Map<String, dynamic>.from(rawSettings) : null;
+    final showOnline = settingsMap?['showOnlineStatus'] != false;
+    final openToCollaborate = settingsMap?['openToCollaborate'] != false;
+    final allowDirectMessages = settingsMap?['allowDirectMessages'] != false;
+    final isOnline =
+        showOnline &&
+        PresenceService.isRecentlyOnline(
+          map[FirebaseConstants.fieldIsOnline] == true,
+          lastSeen,
+        );
 
     final matchPercent = (78 + (skills.length * 4)).clamp(75, 98);
 
@@ -170,6 +180,8 @@ class DeveloperModel {
           : null,
       isOnline: isOnline,
       lastSeen: lastSeen,
+      openToCollaborate: openToCollaborate,
+      allowDirectMessages: allowDirectMessages,
     );
   }
 
@@ -203,6 +215,8 @@ class DeveloperModel {
   final String? linkedinUrl;
   final String? cvUrl;
   final String? cvFileName;
+  final bool openToCollaborate;
+  final bool allowDirectMessages;
   final bool isOnline;
   final DateTime? lastSeen;
   final GithubAnalysis? githubAnalysis;

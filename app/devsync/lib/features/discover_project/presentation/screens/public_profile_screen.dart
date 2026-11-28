@@ -77,6 +77,14 @@ class _ProfileView extends StatelessWidget {
       );
       return;
     }
+    if (!developer.allowDirectMessages) {
+      AppFeedback.show(
+        context,
+        message: '${developer.name} has disabled direct messages.',
+        type: AppFeedbackType.info,
+      );
+      return;
+    }
     Navigator.of(context).push(
       AppPageRoute(
         builder: (_) => DirectChatScreen(
