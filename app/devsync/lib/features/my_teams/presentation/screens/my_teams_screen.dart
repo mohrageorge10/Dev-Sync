@@ -2,6 +2,7 @@ import 'package:devsync/core/routing/app_router.dart';
 import 'package:devsync/core/routing/app_routes.dart';
 import 'package:devsync/core/shared/app_bar/custom_app_bar.dart';
 import 'package:devsync/core/shared/app_bar/devsync_logo.dart';
+import 'package:devsync/core/shared/glass/app_glass.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:flutter/material.dart';
@@ -22,7 +23,8 @@ class MyTeamsScreen extends StatelessWidget {
     final teams = state.teams;
 
     return Scaffold(
-      backgroundColor: c.surface,
+      backgroundColor: Colors.transparent,
+      extendBodyBehindAppBar: true,
       appBar: CustomAppBar(
         title: 'My Teams',
         leading: embedded
@@ -35,55 +37,60 @@ class MyTeamsScreen extends StatelessWidget {
             : null,
         onNotificationTap: () => showSnack(context, 'No new notifications'),
       ),
-      body: state.isLoading && teams.isEmpty
-          ? const Center(child: CircularProgressIndicator())
-          : RefreshIndicator(
-              onRefresh: () => state.loadData(force: true),
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
-                children: [
-                  if (teams.isEmpty)
-                    const _EmptyTeamsState()
-                  else ...[
-                    if (teams.any((t) => !t.isCompleted)) ...[
-                      const SectionHeader(
-                        'Collaborative Squads',
-                        trailing: 'IN PROGRESS',
-                      ),
-                      for (final t in teams.where((t) => !t.isCompleted)) ...[
-                        TeamCard(
-                          team: t,
-                          openTasks: state.openTasksCount(t.id),
-                          onOpen: () => AppRouter.toWorkspace(context, t),
-                        ),
-                        const SizedBox(height: 12),
+      body: GlassScaffoldBackground(
+        child: SafeArea(
+          bottom: false,
+          child: state.isLoading && teams.isEmpty
+              ? const Center(child: CircularProgressIndicator())
+              : RefreshIndicator(
+                  onRefresh: () => state.loadData(force: true),
+                  child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 100),
+                    children: [
+                      if (teams.isEmpty)
+                        const _EmptyTeamsState()
+                      else ...[
+                        if (teams.any((t) => !t.isCompleted)) ...[
+                          const SectionHeader(
+                            'Collaborative Squads',
+                            trailing: 'IN PROGRESS',
+                          ),
+                          for (final t in teams.where((t) => !t.isCompleted)) ...[
+                            TeamCard(
+                              team: t,
+                              openTasks: state.openTasksCount(t.id),
+                              onOpen: () => AppRouter.toWorkspace(context, t),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                        ],
+                        if (teams.any((t) => t.isCompleted)) ...[
+                          const SectionHeader(
+                            'Completed Squads',
+                            trailing: 'FINISHED',
+                          ),
+                          for (final t in teams.where((t) => t.isCompleted)) ...[
+                            TeamCard(
+                              team: t,
+                              openTasks: state.openTasksCount(t.id),
+                              onOpen: () => AppRouter.toWorkspace(context, t),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                        ],
                       ],
-                    ],
-                    if (teams.any((t) => t.isCompleted)) ...[
-                      const SectionHeader(
-                        'Completed Squads',
-                        trailing: 'FINISHED',
+                      const SizedBox(height: 4),
+                      _ExplorePromo(
+                        onExplore: () => Navigator.of(
+                          context,
+                        ).pushNamed(AppRoutes.discoverSearch, arguments: 0),
                       ),
-                      for (final t in teams.where((t) => t.isCompleted)) ...[
-                        TeamCard(
-                          team: t,
-                          openTasks: state.openTasksCount(t.id),
-                          onOpen: () => AppRouter.toWorkspace(context, t),
-                        ),
-                        const SizedBox(height: 12),
-                      ],
                     ],
-                  ],
-                  const SizedBox(height: 4),
-                  _ExplorePromo(
-                    onExplore: () => Navigator.of(
-                      context,
-                    ).pushNamed(AppRoutes.discoverSearch, arguments: 0),
                   ),
-                ],
-              ),
-            ),
+                ),
+        ),
+      ),
     );
   }
 }

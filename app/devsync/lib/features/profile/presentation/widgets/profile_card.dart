@@ -1,7 +1,7 @@
-import 'package:devsync/core/theme/app_colors.dart';
+import 'package:devsync/core/shared/glass/app_glass.dart';
 import 'package:flutter/material.dart';
 
-// Rounded bordered container card for profile sections.
+// Frosted-glass rounded container card for profile sections.
 class ProfileCard extends StatelessWidget {
   const ProfileCard({
     super.key,
@@ -18,17 +18,12 @@ class ProfileCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
-
-    return Container(
-      width: double.infinity,
+    return GlassContainer(
+      borderRadius: 16,
       padding: padding,
-      decoration: BoxDecoration(
-        color: color ?? c.backgroundPrimary,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor ?? c.border),
-      ),
-      child: child,
+      tintColor: color,
+      borderColor: borderColor,
+      child: SizedBox(width: double.infinity, child: child),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:devsync/core/di/service_locator.dart';
 import 'package:devsync/core/routing/app_routes.dart';
 import 'package:devsync/core/shared/app_bar/custom_app_bar.dart';
 import 'package:devsync/core/shared/app_bar/devsync_logo.dart';
+import 'package:devsync/core/shared/glass/app_glass.dart';
 import 'package:devsync/core/shared/headers/header.dart';
 import 'package:devsync/core/shared/input_fields/app_search_field.dart';
 import 'package:devsync/core/theme/app_colors.dart';
@@ -41,17 +42,21 @@ class _HomeView extends StatelessWidget {
     final cubit = context.read<DiscoverCubit>();
 
     return Scaffold(
-      backgroundColor: c.surface,
+      backgroundColor: Colors.transparent,
+      extendBodyBehindAppBar: true,
       appBar: const CustomAppBar(
         title: 'DevSync',
         leading: Align(alignment: Alignment.center, child: DevSyncLogo()),
       ),
-      body: RefreshIndicator(
-        onRefresh: cubit.loadData,
-        child: SingleChildScrollView(
-          physics: const AlwaysScrollableScrollPhysics(),
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
+      body: GlassScaffoldBackground(
+        child: SafeArea(
+          bottom: false,
+          child: RefreshIndicator(
+            onRefresh: cubit.loadData,
+            child: SingleChildScrollView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 20, 20, 100),
             child: Column(
               spacing: 20,
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -111,10 +116,12 @@ class _HomeView extends StatelessWidget {
                   text: 'See All',
                   onTap: () => _openSearch(context, initialTab: 1),
                 ),
-                const RecommendedDevelopersSection(),
-              ],
+                  const RecommendedDevelopersSection(),
+                ],
+              ),
             ),
           ),
+        ),
         ),
       ),
     );

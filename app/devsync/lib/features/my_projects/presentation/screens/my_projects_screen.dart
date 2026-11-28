@@ -5,6 +5,7 @@ import 'package:devsync/core/routing/app_routes.dart';
 import 'package:devsync/core/shared/app_bar/custom_app_bar.dart';
 import 'package:devsync/core/shared/app_bar/devsync_logo.dart';
 import 'package:devsync/core/shared/feedback/app_feedback.dart';
+import 'package:devsync/core/shared/glass/app_glass.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/features/my_teams/data/app_state.dart';
@@ -81,7 +82,8 @@ class MyProjectsScreen extends StatelessWidget {
     return DefaultTabController(
       length: 5,
       child: Scaffold(
-        backgroundColor: c.surface,
+        backgroundColor: Colors.transparent,
+        extendBodyBehindAppBar: true,
         appBar: CustomAppBar(
           title: 'My Projects',
           leading: embedded
@@ -93,7 +95,10 @@ class MyProjectsScreen extends StatelessWidget {
                 )
               : null,
         ),
-        body: BlocConsumer<MyProjectsCubit, MyProjectsState>(
+        body: GlassScaffoldBackground(
+          child: SafeArea(
+            bottom: false,
+            child: BlocConsumer<MyProjectsCubit, MyProjectsState>(
           listener: (context, state) {
             if (state is MyProjectsLoaded && state.message != null) {
               AppFeedback.show(
@@ -137,7 +142,7 @@ class MyProjectsScreen extends StatelessWidget {
             return Column(
               children: [
                 Container(
-                  color: c.backgroundPrimary,
+                  color: c.backgroundPrimary.withValues(alpha: 0.55),
                   child: Column(
                     children: [
                       Padding(
@@ -292,6 +297,8 @@ class MyProjectsScreen extends StatelessWidget {
               ],
             );
           },
+            ),
+          ),
         ),
       ),
     );

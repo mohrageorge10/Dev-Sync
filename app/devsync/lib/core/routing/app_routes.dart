@@ -55,7 +55,9 @@ class AppRoutes {
   static const String taskCreate = '/task-create';
   static const String taskEdit = '/task-edit';
 
-  // ============== Chat ===============
+  // ============== Chat & Communities ===============
   static const String messagesInbox = '/chat/inbox';
   static const String teamChat = '/chat/team';
+  static const String trackCommunities = '/communities';
+  static const String saved = '/saved';
 }

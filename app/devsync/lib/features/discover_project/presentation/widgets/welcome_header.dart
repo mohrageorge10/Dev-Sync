@@ -66,8 +66,8 @@ class WelcomeHeader extends StatelessWidget {
               borderRadius: BorderRadius.circular(22),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
-                  horizontal: 12,
-                  vertical: 9,
+                  horizontal: 10,
+                  vertical: 7,
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
@@ -75,12 +75,12 @@ class WelcomeHeader extends StatelessWidget {
                     Icon(
                       Icons.auto_awesome_rounded,
                       color: c.onPrimary,
-                      size: 15,
+                      size: 14,
                     ),
-                    const SizedBox(width: 5),
+                    const SizedBox(width: 4),
                     Text(
                       'AI Match',
-                      style: AppStyles.body12Bold(context, color: c.onPrimary),
+                      style: AppStyles.body11Bold(context, color: c.onPrimary),
                     ),
                   ],
                 ),

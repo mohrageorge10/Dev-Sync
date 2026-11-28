@@ -20,6 +20,7 @@ import 'package:devsync/features/auth/presentation/screens/legal_document_screen
 import 'package:devsync/features/auth/presentation/screens/login_screen.dart';
 import 'package:devsync/features/chat/presentation/screens/messages_inbox_screen.dart';
 import 'package:devsync/features/chat/presentation/screens/team_chat_screen.dart';
+import 'package:devsync/features/community/presentation/screens/track_communities_screen.dart';
 import 'package:devsync/features/create_project/presentation/cubit/create_project_providers.dart';
 import 'package:devsync/features/create_project/presentation/screens/create_project_screen.dart';
 import 'package:devsync/features/discover_project/data/model/developer_model.dart';
@@ -28,6 +29,7 @@ import 'package:devsync/features/discover_project/presentation/screens/discover_
 import 'package:devsync/features/discover_project/presentation/screens/main_screen.dart';
 import 'package:devsync/features/discover_project/presentation/screens/project_details_screen.dart';
 import 'package:devsync/features/discover_project/presentation/screens/public_profile_screen.dart';
+import 'package:devsync/features/discover_project/presentation/screens/saved_screen.dart';
 import 'package:devsync/features/discover_project/presentation/screens/search_screen.dart';
 import 'package:devsync/features/my_projects/presentation/cubit/my_projects_cubit.dart';
 import 'package:devsync/features/my_projects/presentation/screens/my_projects_screen.dart';
@@ -355,6 +357,18 @@ class AppRouter {
           );
         }
         return _missingArgsRoute('Missing team data', settings);
+
+      case AppRoutes.trackCommunities:
+        return AppPageRoute(
+          builder: (_) => const TrackCommunitiesScreen(),
+          settings: settings,
+        );
+
+      case AppRoutes.saved:
+        return AppPageRoute(
+          builder: (_) => const SavedScreen(),
+          settings: settings,
+        );
 
       default:
         return AppPageRoute(

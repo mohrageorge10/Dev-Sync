@@ -59,10 +59,13 @@ class ChatWallpaperBackground extends StatelessWidget {
               ),
             ),
           ),
-          CustomPaint(
-            painter: _DevDoodleWallpaperPainter(color: patternColor),
-            child: child,
+          RepaintBoundary(
+            child: CustomPaint(
+              painter: _DevDoodleWallpaperPainter(color: patternColor),
+              size: Size.infinite,
+            ),
           ),
+          child,
         ],
       ),
     );

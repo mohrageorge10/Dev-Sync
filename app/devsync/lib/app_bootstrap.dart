@@ -2,6 +2,7 @@ import 'package:devsync/core/database/cache.dart';
 import 'package:devsync/core/di/setup_locator.dart';
 import 'package:devsync/core/routing/app_router.dart';
 import 'package:devsync/core/theme/app_theme.dart';
+import 'package:devsync/core/theme/theme_controller.dart';
 import 'package:devsync/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
@@ -15,6 +16,7 @@ Future<void> bootstrap() async {
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
 
   await CacheHelper.init();
+  ThemeController.instance.load();
 
   setupLocator();
 }
@@ -26,13 +28,19 @@ class DevSyncApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.light,
-      debugShowCheckedModeBanner: false,
-      initialRoute: initialRoute,
-      onGenerateRoute: AppRouter().generateRoute,
+    return ThemeTransitionHost(
+      child: ValueListenableBuilder<ThemeMode>(
+        valueListenable: ThemeController.instance,
+        builder: (_, themeMode, _) => MaterialApp(
+          theme: AppTheme.light,
+          darkTheme: AppTheme.dark,
+          themeMode: themeMode,
+          themeAnimationDuration: Duration.zero,
+          debugShowCheckedModeBanner: false,
+          initialRoute: initialRoute,
+          onGenerateRoute: AppRouter().generateRoute,
+        ),
+      ),
     );
   }
 }

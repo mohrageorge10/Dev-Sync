@@ -42,9 +42,15 @@ class _SavedViewState extends State<_SavedView> {
 
     return Scaffold(
       backgroundColor: c.surface,
-      appBar: const CustomAppBar(
+      appBar: CustomAppBar(
         title: 'Saved',
-        leading: Align(alignment: Alignment.center, child: DevSyncLogo()),
+        showActions: false,
+        leading: Navigator.of(context).canPop()
+            ? IconButton(
+                icon: Icon(Icons.arrow_back, size: 20, color: c.textPrimary),
+                onPressed: () => Navigator.of(context).pop(),
+              )
+            : const Align(alignment: Alignment.center, child: DevSyncLogo()),
       ),
       body: BlocBuilder<DiscoverCubit, DiscoverState>(
         builder: (context, state) {
