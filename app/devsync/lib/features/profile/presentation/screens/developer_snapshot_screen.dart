@@ -35,6 +35,7 @@ class DeveloperSnapshotScreen extends StatelessWidget {
     return ProfileScaffold(
       title: 'My Profile',
       showBack: !embedded,
+      showBrandLogo: embedded,
       actions: [
         IconButton(
           tooltip: 'Edit profile',

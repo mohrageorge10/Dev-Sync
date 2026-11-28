@@ -41,7 +41,7 @@ class _SavedViewState extends State<_SavedView> {
     final c = context.colors;
 
     return Scaffold(
-      backgroundColor: c.backgroundPrimary,
+      backgroundColor: c.surface,
       appBar: const CustomAppBar(
         title: 'Saved',
         leading: Align(alignment: Alignment.center, child: DevSyncLogo()),
@@ -105,11 +105,15 @@ class _SavedProjectsList extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = state.savedProjects;
     if (items.isEmpty) {
-      return const _EmptySavedState(
+      return _EmptySavedState(
         icon: Icons.bookmark_border_rounded,
         title: 'No saved projects yet',
         subtitle:
             'Tap the bookmark icon on any project to save it here for quick access.',
+        actionLabel: 'Explore Projects',
+        onAction: () => Navigator.of(
+          context,
+        ).pushNamed(AppRoutes.discoverSearch, arguments: 0),
       );
     }
 
@@ -183,11 +187,15 @@ class _SavedDevelopersList extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = state.savedDevelopers;
     if (items.isEmpty) {
-      return const _EmptySavedState(
+      return _EmptySavedState(
         icon: Icons.person_outline_rounded,
         title: 'No saved developers yet',
         subtitle:
             'Bookmark developers you want to collaborate with to find them quickly here.',
+        actionLabel: 'Explore Developers',
+        onAction: () => Navigator.of(
+          context,
+        ).pushNamed(AppRoutes.discoverSearch, arguments: 1),
       );
     }
 
@@ -225,39 +233,88 @@ class _EmptySavedState extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.subtitle,
+    this.actionLabel,
+    this.onAction,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
+  final String? actionLabel;
+  final VoidCallback? onAction;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
     return Center(
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 64,
-              height: 64,
-              decoration: BoxDecoration(
-                color: c.subtleBlueSurface,
-                shape: BoxShape.circle,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
+          decoration: BoxDecoration(
+            color: c.backgroundPrimary,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: c.border),
+            boxShadow: [
+              BoxShadow(
+                color: c.primary.withValues(alpha: 0.045),
+                blurRadius: 14,
+                offset: const Offset(0, 4),
               ),
-              child: Icon(icon, size: 30, color: c.primary),
-            ),
-            const SizedBox(height: 16),
-            Text(title, style: AppStyles.title16Bold(context)),
-            const SizedBox(height: 6),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: AppStyles.body13Secondary(context),
-            ),
-          ],
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 60,
+                height: 60,
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [
+                      c.subtleBlueSurface,
+                      c.primary.withValues(alpha: 0.16),
+                    ],
+                  ),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(icon, size: 28, color: c.primary),
+              ),
+              const SizedBox(height: 14),
+              Text(title, style: AppStyles.title16Bold(context)),
+              const SizedBox(height: 6),
+              Text(
+                subtitle,
+                textAlign: TextAlign.center,
+                style: AppStyles.body13Secondary(context),
+              ),
+              if (actionLabel != null && onAction != null) ...[
+                const SizedBox(height: 16),
+                TextButton.icon(
+                  onPressed: onAction,
+                  style: TextButton.styleFrom(
+                    backgroundColor: c.subtleBlueSurface,
+                    foregroundColor: c.primary,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 10,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.explore_outlined, size: 16),
+                  label: Text(
+                    actionLabel!,
+                    style: AppStyles.body12Bold(context, color: c.primary),
+                  ),
+                ),
+              ],
+            ],
+          ),
         ),
       ),
     );

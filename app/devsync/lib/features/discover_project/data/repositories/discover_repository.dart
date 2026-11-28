@@ -3,6 +3,7 @@ import 'package:devsync/core/services/firebase/firebase_constants.dart';
 import 'package:devsync/core/services/firebase/firestore_service.dart';
 import 'package:devsync/core/utils/devsync_enums.dart';
 import 'package:devsync/features/create_project/data/model/enums.dart';
+import 'package:devsync/features/create_project/data/model/track_catalog.dart';
 import 'package:devsync/features/discover_project/data/model/developer_model.dart';
 import 'package:devsync/features/discover_project/data/model/portfolio_data.dart';
 import 'package:devsync/features/discover_project/data/model/project_model.dart';
@@ -216,6 +217,30 @@ class DiscoverRepository {
         byId[pid] = (doc: {...pDoc, 'id': pid}, isOwner: false);
       }
 
+      // Cache owner skills so existing projects also include the owner's track stack (e.g. Flutter).
+      final ownerSkillsCache = <String, List<String>>{};
+      final ownerIds = byId.values
+          .map((e) => (e.doc[FirebaseConstants.fieldOwnerId] ?? '').toString())
+          .where((id) => id.isNotEmpty)
+          .toSet();
+      await Future.wait(
+        ownerIds.map((oid) async {
+          try {
+            final uDoc = await _firestore.getDocument(
+              collectionPath: FirebaseConstants.usersCollection,
+              docId: oid,
+            );
+            final raw = uDoc?[FirebaseConstants.fieldSkills];
+            if (raw is Iterable) {
+              ownerSkillsCache[oid] = raw
+                  .map((e) => e.toString().trim())
+                  .where((e) => e.isNotEmpty)
+                  .toList();
+            }
+          } catch (_) {}
+        }),
+      );
+
       return byId.values.map((entry) {
         final d = entry.doc;
         final status =
@@ -243,12 +268,36 @@ class DiscoverRepository {
                   .toList()
             : const <String>[];
         final rawTags = d[FirebaseConstants.fieldTechStack];
-        final tags = rawTags is Iterable
-            ? rawTags
-                  .map((e) => e.toString().trim())
-                  .where((e) => e.isNotEmpty)
-                  .toList()
-            : const <String>[];
+        final tagSet = <String>{
+          if (rawTags is Iterable)
+            ...rawTags
+                .map((e) => e.toString().trim())
+                .where((e) => e.isNotEmpty),
+        };
+        // Ensure the owner's track stack is represented even on older project docs.
+        final ownerTrackRaw =
+            (d[FirebaseConstants.fieldOwnerTrack] ?? '').toString().trim();
+        if (ownerTrackRaw.isNotEmpty) {
+          final trackEnum = UserTrackX.fromName(ownerTrackRaw);
+          final catalogSkills = TrackCatalog.byTrack(trackEnum).skills;
+          final alreadyHasOwnerTrackSkill = tagSet.any(
+            (t) => catalogSkills.any((c) => c.toLowerCase() == t.toLowerCase()),
+          );
+          if (!alreadyHasOwnerTrackSkill) {
+            final oid = (d[FirebaseConstants.fieldOwnerId] ?? '').toString();
+            final ownerSkills = ownerSkillsCache[oid] ?? const <String>[];
+            final matched = ownerSkills.where(
+              (s) =>
+                  catalogSkills.any((c) => c.toLowerCase() == s.toLowerCase()),
+            );
+            if (matched.isNotEmpty) {
+              tagSet.add(matched.first);
+            } else if (catalogSkills.isNotEmpty) {
+              tagSet.add(catalogSkills.first);
+            }
+          }
+        }
+        final tags = tagSet.toList();
         final summary = (d['completionSummary'] ?? '').toString().trim();
         final fullDesc =
             (d[FirebaseConstants.fieldDescription] ?? '').toString().trim();
@@ -384,6 +433,21 @@ class DiscoverRepository {
               .map(DeveloperModel.fromFirestore)
               .toList(),
         );
+  }
+
+  // Fetch a single developer profile by Firestore user ID.
+  Future<DeveloperModel?> fetchDeveloperById(String userId) async {
+    if (userId.trim().isEmpty) return null;
+    try {
+      final doc = await _firestore.getDocument(
+        collectionPath: FirebaseConstants.usersCollection,
+        docId: userId,
+      );
+      if (doc == null) return null;
+      return DeveloperModel.fromFirestore({...doc, 'id': userId});
+    } catch (_) {
+      return null;
+    }
   }
 
   // Real-time stream of saved project/developer IDs for the current user.

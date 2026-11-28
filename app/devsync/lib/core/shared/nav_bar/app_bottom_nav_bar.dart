@@ -47,48 +47,75 @@ class AppBottomNavBar extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: c.backgroundPrimary,
-        border: Border(top: BorderSide(color: c.border)),
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+        border: Border(
+          top: BorderSide(color: c.border.withValues(alpha: 0.85)),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: c.primary.withValues(alpha: 0.08),
+            blurRadius: 20,
+            offset: const Offset(0, -4),
+          ),
+        ],
       ),
       child: SafeArea(
         top: false,
         child: SizedBox(
-          height: 62,
-          child: Row(
-            children: [
-              for (int i = 0; i < _items.length; i++)
-                Expanded(
-                  child: GestureDetector(
-                    behavior: HitTestBehavior.opaque,
-                    onTap: () => onTap(i),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          i == currentIndex
-                              ? _items[i].activeIcon
-                              : _items[i].icon,
-                          size: 22,
-                          color: i == currentIndex
-                              ? c.primary
-                              : c.textSecondary,
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          _items[i].label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: i == currentIndex
-                              ? AppStyles.caption10Bold(
-                                  context,
-                                  color: c.primary,
-                                )
-                              : AppStyles.caption10Secondary(context),
-                        ),
-                      ],
+          height: 68,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Row(
+              children: [
+                for (int i = 0; i < _items.length; i++)
+                  Expanded(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => onTap(i),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          AnimatedContainer(
+                            duration: const Duration(milliseconds: 220),
+                            curve: Curves.easeOutCubic,
+                            padding: EdgeInsets.symmetric(
+                              horizontal: i == currentIndex ? 14 : 8,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: i == currentIndex
+                                  ? c.subtleBlueSurface
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Icon(
+                              i == currentIndex
+                                  ? _items[i].activeIcon
+                                  : _items[i].icon,
+                              size: 21,
+                              color: i == currentIndex
+                                  ? c.primary
+                                  : c.textSecondary,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            _items[i].label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: i == currentIndex
+                                ? AppStyles.caption10Bold(
+                                    context,
+                                    color: c.primary,
+                                  )
+                                : AppStyles.caption10Secondary(context),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
-                ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

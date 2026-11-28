@@ -2,6 +2,7 @@ import 'package:devsync/core/animations/app_fade_slide.dart';
 import 'package:devsync/core/animations/app_shimmer.dart';
 import 'package:devsync/core/routing/app_routes.dart';
 import 'package:devsync/core/shared/feedback/app_feedback.dart';
+import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/features/discover_project/presentation/cubit/discover/discover_cubit.dart';
 import 'package:devsync/features/discover_project/presentation/cubit/discover/discover_state.dart';
@@ -32,13 +33,71 @@ class AdvancedProjectsList extends StatelessWidget {
         final cubit = context.read<DiscoverCubit>();
 
         if (items.isEmpty) {
-          return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Center(
-              child: Text(
-                'No projects found',
-                style: AppStyles.body13Secondary(context),
-              ),
+          final c = context.colors;
+          return Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+            decoration: BoxDecoration(
+              color: c.backgroundPrimary,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: c.border),
+              boxShadow: [
+                BoxShadow(
+                  color: c.primary.withValues(alpha: 0.045),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: c.subtleBlueSurface,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    Icons.rocket_launch_outlined,
+                    size: 20,
+                    color: c.primary,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'No open projects yet',
+                  style: AppStyles.body14Bold(context),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Check back soon or launch your own project squad.',
+                  textAlign: TextAlign.center,
+                  style: AppStyles.body12Secondary(context),
+                ),
+                const SizedBox(height: 12),
+                TextButton.icon(
+                  onPressed: () =>
+                      Navigator.of(context).pushNamed(AppRoutes.createProject),
+                  style: TextButton.styleFrom(
+                    backgroundColor: c.subtleBlueSurface,
+                    foregroundColor: c.primary,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  icon: const Icon(Icons.add_rounded, size: 16),
+                  label: Text(
+                    'Create Project',
+                    style: AppStyles.body12Bold(context, color: c.primary),
+                  ),
+                ),
+              ],
             ),
           );
         }

@@ -22,7 +22,7 @@ class MyTeamsScreen extends StatelessWidget {
     final teams = state.teams;
 
     return Scaffold(
-      backgroundColor: c.backgroundPrimary,
+      backgroundColor: c.surface,
       appBar: CustomAppBar(
         title: 'My Teams',
         leading: embedded
@@ -46,17 +46,33 @@ class MyTeamsScreen extends StatelessWidget {
                   if (teams.isEmpty)
                     const _EmptyTeamsState()
                   else ...[
-                    const SectionHeader(
-                      'Collaborative Squads',
-                      trailing: 'IN PROGRESS',
-                    ),
-                    for (final t in teams) ...[
-                      TeamCard(
-                        team: t,
-                        openTasks: state.openTasksCount(t.id),
-                        onOpen: () => AppRouter.toWorkspace(context, t),
+                    if (teams.any((t) => !t.isCompleted)) ...[
+                      const SectionHeader(
+                        'Collaborative Squads',
+                        trailing: 'IN PROGRESS',
                       ),
-                      const SizedBox(height: 12),
+                      for (final t in teams.where((t) => !t.isCompleted)) ...[
+                        TeamCard(
+                          team: t,
+                          openTasks: state.openTasksCount(t.id),
+                          onOpen: () => AppRouter.toWorkspace(context, t),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
+                    ],
+                    if (teams.any((t) => t.isCompleted)) ...[
+                      const SectionHeader(
+                        'Completed Squads',
+                        trailing: 'FINISHED',
+                      ),
+                      for (final t in teams.where((t) => t.isCompleted)) ...[
+                        TeamCard(
+                          team: t,
+                          openTasks: state.openTasksCount(t.id),
+                          onOpen: () => AppRouter.toWorkspace(context, t),
+                        ),
+                        const SizedBox(height: 12),
+                      ],
                     ],
                   ],
                   const SizedBox(height: 4),
@@ -116,23 +132,36 @@ class _ExplorePromo extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: c.surface,
-        borderRadius: BorderRadius.circular(16),
+        color: c.backgroundPrimary,
+        borderRadius: BorderRadius.circular(18),
         border: Border.all(color: c.border),
+        boxShadow: [
+          BoxShadow(
+            color: c.primary.withValues(alpha: 0.045),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         children: [
           Container(
-            width: 72,
-            height: 72,
+            width: 64,
+            height: 64,
             decoration: BoxDecoration(
-              color: c.backgroundPrimary,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: c.border),
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [
+                  c.subtleBlueSurface,
+                  c.primary.withValues(alpha: 0.16),
+                ],
+              ),
+              borderRadius: BorderRadius.circular(18),
             ),
-            child: Icon(Icons.hub_outlined, size: 38, color: c.primary),
+            child: Icon(Icons.hub_outlined, size: 32, color: c.primary),
           ),
           const SizedBox(height: 14),
           Text(

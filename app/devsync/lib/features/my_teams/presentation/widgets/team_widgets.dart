@@ -101,12 +101,14 @@ class MemberTile extends StatelessWidget {
     required this.member,
     this.isMe = false,
     this.isOnline = false,
+    this.onTap,
     this.onManageTap,
   });
 
   final Member member;
   final bool isMe;
   final bool isOnline;
+  final VoidCallback? onTap;
   final VoidCallback? onManageTap;
 
   @override
@@ -125,12 +127,20 @@ class MemberTile extends StatelessWidget {
     };
 
     return AppCard(
+      onTap: onTap,
       child: Row(
         children: [
           Stack(
             clipBehavior: Clip.none,
             children: [
-              Avatar(member.initials, size: 40),
+              if (member.photoUrl != null && member.photoUrl!.isNotEmpty)
+                CircleAvatar(
+                  radius: 20,
+                  backgroundColor: c.subtleBlueSurface,
+                  backgroundImage: NetworkImage(member.photoUrl!),
+                )
+              else
+                Avatar(member.initials, size: 40),
               if (isOnline)
                 Positioned(
                   right: -1,
@@ -278,12 +288,14 @@ class HubTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.badgeCount = 0,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
+  final int badgeCount;
 
   @override
   Widget build(BuildContext context) {
@@ -312,6 +324,22 @@ class HubTile extends StatelessWidget {
               ],
             ),
           ),
+          if (badgeCount > 0) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+              constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: c.primary,
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Text(
+                badgeCount > 99 ? '99+' : '$badgeCount',
+                style: AppStyles.body11Bold(context, color: c.onPrimary),
+              ),
+            ),
+            const SizedBox(width: 6),
+          ],
           Icon(Icons.chevron_right, size: 18, color: c.textSecondary),
         ],
       ),

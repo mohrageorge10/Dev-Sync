@@ -53,13 +53,30 @@ class ProjectFirestoreMapper {
           FirebaseConstants.fieldSlotSkills: <String>[],
         });
 
+    final ownerSkillsRaw = ownerSnapshot[FirebaseConstants.fieldSkills];
+    final ownerSkills = ownerSkillsRaw is Iterable
+        ? ownerSkillsRaw
+              .map((e) => e.toString().trim())
+              .where((e) => e.isNotEmpty)
+              .toList()
+        : const <String>[];
+    final ownerTrackCatalog = TrackCatalog.byTrack(draft.ownerTrack).skills;
+    final ownerMatchedSkills = ownerSkills
+        .where(
+          (s) => ownerTrackCatalog.any(
+            (c) => c.toLowerCase() == s.toLowerCase(),
+          ),
+        )
+        .take(2)
+        .toList();
+
     final techStack = <String>{
+      ...ownerMatchedSkills.isNotEmpty
+          ? ownerMatchedSkills
+          : ownerTrackCatalog.take(1),
       for (final t in tracks)
         ...(t.skills.isNotEmpty ? t.skills : t.definition.skills.take(2)),
     };
-    if (techStack.isEmpty) {
-      techStack.addAll(TrackCatalog.byTrack(draft.ownerTrack).skills.take(2));
-    }
 
     return {
       FirebaseConstants.fieldTitle: draft.title.trim(),

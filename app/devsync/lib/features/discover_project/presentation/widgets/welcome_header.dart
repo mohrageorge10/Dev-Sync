@@ -38,19 +38,53 @@ class WelcomeHeader extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 12),
-        GestureDetector(
-          onTap: onAiTap,
-          child: Container(
-            width: 44,
-            height: 44,
-            decoration: BoxDecoration(
-              color: c.subtleBlueSurface,
-              shape: BoxShape.circle,
+        Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [
+                c.primary,
+                Color.lerp(c.primary, const Color(0xFF1D4ED8), 0.45)!,
+              ],
             ),
-            child: Icon(
-              Icons.auto_awesome_outlined,
-              color: c.primary,
-              size: 20,
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [
+              BoxShadow(
+                color: c.primary.withValues(alpha: 0.25),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Material(
+            color: Colors.transparent,
+            borderRadius: BorderRadius.circular(22),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: onAiTap,
+              borderRadius: BorderRadius.circular(22),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 9,
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.auto_awesome_rounded,
+                      color: c.onPrimary,
+                      size: 15,
+                    ),
+                    const SizedBox(width: 5),
+                    Text(
+                      'AI Match',
+                      style: AppStyles.body12Bold(context, color: c.onPrimary),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),

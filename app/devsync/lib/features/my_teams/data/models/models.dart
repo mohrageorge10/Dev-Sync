@@ -225,6 +225,7 @@ class Member {
     required this.name,
     required this.handle,
     required this.role,
+    this.photoUrl,
     this.teamRole = TeamRole.member,
     this.alsoTrackLeader = false,
     this.leaderTrack,
@@ -235,6 +236,7 @@ class Member {
   final String name;
   final String handle;
   final String role;
+  final String? photoUrl;
   final TeamRole teamRole;
   final bool alsoTrackLeader;
   final String? leaderTrack;
@@ -264,6 +266,7 @@ class Member {
     String? name,
     String? handle,
     String? role,
+    String? photoUrl,
     TeamRole? teamRole,
     bool? alsoTrackLeader,
     String? leaderTrack,
@@ -273,6 +276,7 @@ class Member {
     name: name ?? this.name,
     handle: handle ?? this.handle,
     role: role ?? this.role,
+    photoUrl: photoUrl ?? this.photoUrl,
     teamRole: teamRole ?? effectiveRole,
     alsoTrackLeader: alsoTrackLeader ?? this.alsoTrackLeader,
     leaderTrack: clearLeaderTrack ? null : (leaderTrack ?? this.leaderTrack),
@@ -303,6 +307,7 @@ class Member {
       isOwnerFlag: data[FirebaseConstants.fieldIsOwner] == true,
     );
     final rawTrack = data['leaderTrack']?.toString().trim();
+    final rawPhoto = data[FirebaseConstants.fieldPhotoUrl]?.toString().trim();
     return Member(
       id: uid,
       name: rawName.trim().isEmpty ? 'Member' : rawName.trim(),
@@ -311,6 +316,7 @@ class Member {
           : (rawHandle.startsWith('@') ? rawHandle : '@$rawHandle'),
       role: (data[FirebaseConstants.fieldTrack] ?? data['role'] ?? 'Contributor')
           .toString(),
+      photoUrl: (rawPhoto != null && rawPhoto.isNotEmpty) ? rawPhoto : null,
       teamRole: parsedRole,
       alsoTrackLeader: data['alsoTrackLeader'] == true,
       leaderTrack: (rawTrack != null && rawTrack.isNotEmpty) ? rawTrack : null,
@@ -484,6 +490,7 @@ class Team {
     this.expectedEndDate,
     this.settings = const TeamSettings(),
     this.projectTracks = const [],
+    this.isCompleted = false,
   });
 
   final String id;
@@ -501,6 +508,7 @@ class Team {
   final DateTime? expectedEndDate;
   final TeamSettings settings;
   final List<String> projectTracks;
+  final bool isCompleted;
 
   bool get isOwner => role == 'Owner' || role == 'Project Owner';
 
@@ -556,6 +564,7 @@ class Team {
     DateTime? expectedEndDate,
     TeamSettings? settings,
     List<String>? projectTracks,
+    bool? isCompleted,
   }) => Team(
     id: id,
     name: name ?? this.name,
@@ -572,6 +581,7 @@ class Team {
     expectedEndDate: expectedEndDate ?? this.expectedEndDate,
     settings: settings ?? this.settings,
     projectTracks: projectTracks ?? this.projectTracks,
+    isCompleted: isCompleted ?? this.isCompleted,
   );
 }
 

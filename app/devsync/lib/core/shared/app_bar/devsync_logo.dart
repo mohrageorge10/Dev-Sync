@@ -6,7 +6,7 @@ import 'package:flutter/material.dart';
 class DevSyncLogo extends StatelessWidget {
   const DevSyncLogo({
     super.key,
-    this.size = 44,
+    this.size = 38,
     this.borderRadius,
   });
 

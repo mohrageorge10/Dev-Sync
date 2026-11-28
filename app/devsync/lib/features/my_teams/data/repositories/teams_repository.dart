@@ -89,7 +89,9 @@ class TeamsRepository {
           collectionPath: membersPath,
         );
         final members = _sortMembers(
-          memberDocs.map(Member.fromFirestore).toList(),
+          await _enrichMembersFromUsers(
+            memberDocs.map(Member.fromFirestore).toList(),
+          ),
           ownerId: ownerId,
         );
 
@@ -133,6 +135,52 @@ class TeamsRepository {
             for (final t in rawTracks) t.toString(),
         ];
 
+        var teamStatus =
+            (doc[FirebaseConstants.fieldStatus] ?? 'open')
+                .toString()
+                .toLowerCase();
+        var subtitle = (doc['subtitle'] ?? 'Active • Real-world').toString();
+
+        // Sync completion status from projects/{teamId} if out of date.
+        try {
+          final pDoc = await _firestore.getDocument(
+            collectionPath: FirebaseConstants.projectsCollection,
+            docId: teamId,
+          );
+          if (pDoc != null) {
+            final pStatus =
+                (pDoc[FirebaseConstants.fieldStatus] ?? 'open')
+                    .toString()
+                    .toLowerCase();
+            if (pStatus != teamStatus &&
+                (pStatus == 'completed' ||
+                    pStatus == 'shipped' ||
+                    pStatus == 'archived')) {
+              teamStatus = pStatus;
+              subtitle = pStatus == 'shipped'
+                  ? 'Shipped Product'
+                  : pStatus == 'archived'
+                  ? 'Archived'
+                  : 'Completed';
+              await _firestore.setDocument(
+                collectionPath: FirebaseConstants.teamsCollection,
+                docId: teamId,
+                data: {
+                  FirebaseConstants.fieldStatus: teamStatus,
+                  'subtitle': subtitle,
+                  FirebaseConstants.fieldUpdatedAt: _firestore.serverTimestamp,
+                },
+                merge: true,
+              );
+            }
+          }
+        } catch (_) {}
+
+        final isCompleted =
+            teamStatus == 'completed' ||
+            teamStatus == 'shipped' ||
+            teamStatus == 'archived';
+
         teams.add(
           Team(
             id: teamId,
@@ -141,9 +189,11 @@ class TeamsRepository {
                         doc[FirebaseConstants.fieldName] ??
                         'Team Workspace')
                     .toString(),
-            subtitle: (doc['subtitle'] ?? 'Active • Real-world').toString(),
+            subtitle: subtitle,
             role: myRole.shortLabel,
-            sprint: (doc['sprint'] ?? 'Active Sprint').toString(),
+            sprint: isCompleted
+                ? subtitle
+                : (doc['sprint'] ?? 'Active Sprint').toString(),
             icon: Icons.workspaces_outline,
             members: members,
             totalSeats: (doc[FirebaseConstants.fieldTeamSize] is num)
@@ -157,6 +207,7 @@ class TeamsRepository {
             expectedEndDate: endDate,
             settings: settings,
             projectTracks: projectTracks,
+            isCompleted: isCompleted,
           ),
         );
       }
@@ -397,14 +448,58 @@ class TeamsRepository {
     );
   }
 
-  // Real-time stream of members for a specific team.
+  // Enrich team members with live photoUrl, display name, and real @username from users/{uid}.
+  Future<List<Member>> _enrichMembersFromUsers(List<Member> members) async {
+    final enriched = <Member>[];
+    for (final m in members) {
+      if (m.id.isEmpty) {
+        enriched.add(m);
+        continue;
+      }
+      try {
+        final uDoc = await _firestore.getDocument(
+          collectionPath: FirebaseConstants.usersCollection,
+          docId: m.id,
+        );
+        if (uDoc != null) {
+          final liveName = (uDoc[FirebaseConstants.fieldName] ?? '')
+              .toString()
+              .trim();
+          final liveUsername = (uDoc['username'] ?? '').toString().trim();
+          final livePhoto =
+              uDoc[FirebaseConstants.fieldPhotoUrl]?.toString().trim();
+          enriched.add(
+            m.copyWith(
+              name: liveName.isNotEmpty ? liveName : m.name,
+              handle: liveUsername.isNotEmpty
+                  ? (liveUsername.startsWith('@')
+                        ? liveUsername
+                        : '@$liveUsername')
+                  : m.handle,
+              photoUrl: (livePhoto != null && livePhoto.isNotEmpty)
+                  ? livePhoto
+                  : m.photoUrl,
+            ),
+          );
+          continue;
+        }
+      } catch (_) {}
+      enriched.add(m);
+    }
+    return enriched;
+  }
+
+  // Real-time stream of members for a specific team (enriched with live user profile data).
   Stream<List<Member>> watchTeamMembers(String teamId) {
     return _firestore
         .collectionStream(
           collectionPath:
               '${FirebaseConstants.teamsCollection}/$teamId/${FirebaseConstants.membersCollection}',
         )
-        .map((docs) => docs.map(Member.fromFirestore).toList());
+        .asyncMap(
+          (docs) =>
+              _enrichMembersFromUsers(docs.map(Member.fromFirestore).toList()),
+        );
   }
 
   // Real-time stream of raw task docs for a specific team.
@@ -415,8 +510,8 @@ class TeamsRepository {
     );
   }
 
-  // Real-time stream of currently online user IDs.
-  Stream<Set<String>> watchOnlineUserIds() {
+  // Real-time stream of online user IDs mapped to their lastSeen timestamp for live freshness checks.
+  Stream<Map<String, DateTime?>> watchOnlineUserLastSeen() {
     return _firestore
         .collectionStream(
           collectionPath: FirebaseConstants.usersCollection,
@@ -424,19 +519,23 @@ class TeamsRepository {
               q.where(FirebaseConstants.fieldIsOnline, isEqualTo: true),
         )
         .map((docs) {
-          final online = <String>{};
+          final result = <String, DateTime?>{};
           for (final d in docs) {
             final uid = (d['id'] ?? d[FirebaseConstants.fieldUid] ?? '')
                 .toString();
             if (uid.isEmpty) continue;
             final rawLast = d[FirebaseConstants.fieldLastSeen];
             DateTime? lastSeen;
-            if (rawLast is Timestamp) lastSeen = rawLast.toDate();
+            if (rawLast is Timestamp) {
+              lastSeen = rawLast.toDate();
+            } else if (rawLast is String) {
+              lastSeen = DateTime.tryParse(rawLast);
+            }
             if (PresenceService.isRecentlyOnline(true, lastSeen)) {
-              online.add(uid);
+              result[uid] = lastSeen;
             }
           }
-          return online;
+          return result;
         });
   }
 
@@ -495,6 +594,22 @@ class TeamsRepository {
         for (final t in rawTracks) t.toString(),
     ];
 
+    final teamStatus =
+        (doc[FirebaseConstants.fieldStatus] ?? 'open').toString().toLowerCase();
+    final isCompleted =
+        teamStatus == 'completed' ||
+        teamStatus == 'shipped' ||
+        teamStatus == 'archived';
+    final subtitle = (doc['subtitle'] ??
+            (isCompleted
+                ? (teamStatus == 'shipped'
+                    ? 'Shipped Product'
+                    : teamStatus == 'archived'
+                    ? 'Archived'
+                    : 'Completed')
+                : 'Active • Real-world'))
+        .toString();
+
     return Team(
       id: teamId,
       name:
@@ -502,9 +617,11 @@ class TeamsRepository {
                   doc[FirebaseConstants.fieldName] ??
                   'Team Workspace')
               .toString(),
-      subtitle: (doc['subtitle'] ?? 'Active • Real-world').toString(),
+      subtitle: subtitle,
       role: myRole.shortLabel,
-      sprint: (doc['sprint'] ?? 'Active Sprint').toString(),
+      sprint: isCompleted
+          ? subtitle
+          : (doc['sprint'] ?? 'Active Sprint').toString(),
       icon: Icons.workspaces_outline,
       members: sortedMembers,
       totalSeats: (doc[FirebaseConstants.fieldTeamSize] is num)
@@ -518,6 +635,7 @@ class TeamsRepository {
       expectedEndDate: endDate,
       settings: settings,
       projectTracks: projectTracks,
+      isCompleted: isCompleted,
     );
   }
 

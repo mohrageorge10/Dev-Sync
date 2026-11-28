@@ -67,6 +67,18 @@ class CloudinaryService {
         : '${projectId}_logo_${DateTime.now().millisecondsSinceEpoch}',
   );
 
+  // Upload a chat image or file attachment to Cloudinary and return its secure URL.
+  Future<String> uploadChatAttachment({
+    required Uint8List bytes,
+    required String fileName,
+    required bool isImage,
+  }) => _upload(
+    bytes: bytes,
+    fileName: fileName,
+    folder: isImage ? 'chat_images' : 'chat_files',
+    resourceType: isImage ? 'image' : 'raw',
+  );
+
   Future<String> _upload({
     required Uint8List bytes,
     required String fileName,

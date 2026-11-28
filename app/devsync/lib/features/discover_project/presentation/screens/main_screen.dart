@@ -1,6 +1,7 @@
 import 'package:devsync/core/di/service_locator.dart';
 import 'package:devsync/core/services/firebase/presence_service.dart';
 import 'package:devsync/core/shared/nav_bar/app_bottom_nav_bar.dart';
+import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/features/discover_project/presentation/cubit/discover/discover_cubit.dart';
 import 'package:devsync/features/discover_project/presentation/cubit/discover/discover_cubit_scope.dart';
 import 'package:devsync/features/discover_project/presentation/screens/home_screen.dart';
@@ -64,6 +65,7 @@ class _MainScreenState extends State<MainScreen> {
           ];
 
           return Scaffold(
+            backgroundColor: context.colors.surface,
             body: IndexedStack(index: _currentIndex, children: screens),
             bottomNavigationBar: AppBottomNavBar(
               currentIndex: _currentIndex,

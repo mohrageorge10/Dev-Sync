@@ -54,4 +54,8 @@ class AppRoutes {
   static const String taskDetails = '/task-details';
   static const String taskCreate = '/task-create';
   static const String taskEdit = '/task-edit';
+
+  // ============== Chat ===============
+  static const String messagesInbox = '/chat/inbox';
+  static const String teamChat = '/chat/team';
 }

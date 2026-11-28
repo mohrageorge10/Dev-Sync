@@ -6,6 +6,7 @@ import 'package:devsync/core/shared/headers/header.dart';
 import 'package:devsync/core/shared/sheets/login_required_sheet.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
+import 'package:devsync/features/chat/presentation/screens/direct_chat_screen.dart';
 import 'package:devsync/features/discover_project/data/model/developer_model.dart';
 import 'package:devsync/features/discover_project/data/model/portfolio_data.dart';
 import 'package:devsync/features/discover_project/data/repositories/discover_repository.dart';
@@ -76,9 +77,17 @@ class _ProfileView extends StatelessWidget {
       );
       return;
     }
-    AppFeedback.show(
-      context,
-      message: 'Messaging ${developer.name} is coming soon.',
+    Navigator.of(context).push(
+      AppPageRoute(
+        builder: (_) => DirectChatScreen(
+          peerId: developer.id,
+          peerName: developer.name,
+          peerTrack: developer.role,
+          peerPhotoUrl: developer.imageUrl ?? '',
+          peerHandle: developer.handle,
+          peerIsOnline: developer.isOnline,
+        ),
+      ),
     );
   }
 

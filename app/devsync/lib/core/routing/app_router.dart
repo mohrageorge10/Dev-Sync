@@ -18,6 +18,8 @@ import 'package:devsync/features/auth/presentation/screens/create_account_screen
 import 'package:devsync/features/auth/presentation/screens/forgot_password_screen.dart';
 import 'package:devsync/features/auth/presentation/screens/legal_document_screen.dart';
 import 'package:devsync/features/auth/presentation/screens/login_screen.dart';
+import 'package:devsync/features/chat/presentation/screens/messages_inbox_screen.dart';
+import 'package:devsync/features/chat/presentation/screens/team_chat_screen.dart';
 import 'package:devsync/features/create_project/presentation/cubit/create_project_providers.dart';
 import 'package:devsync/features/create_project/presentation/screens/create_project_screen.dart';
 import 'package:devsync/features/discover_project/data/model/developer_model.dart';
@@ -337,6 +339,22 @@ class AppRouter {
           );
         }
         return _missingArgsRoute('Missing task data', settings);
+
+      case AppRoutes.messagesInbox:
+        return AppPageRoute(
+          builder: (_) => const MessagesInboxScreen(),
+          settings: settings,
+        );
+
+      case AppRoutes.teamChat:
+        final args = settings.arguments;
+        if (args is Team) {
+          return AppPageRoute(
+            builder: (_) => TeamChatScreen(team: args),
+            settings: settings,
+          );
+        }
+        return _missingArgsRoute('Missing team data', settings);
 
       default:
         return AppPageRoute(
