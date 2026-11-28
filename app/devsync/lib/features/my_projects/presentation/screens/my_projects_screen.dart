@@ -81,7 +81,7 @@ class MyProjectsScreen extends StatelessWidget {
     return DefaultTabController(
       length: 5,
       child: Scaffold(
-        backgroundColor: c.backgroundPrimary,
+        backgroundColor: c.surface,
         appBar: CustomAppBar(
           title: 'My Projects',
           leading: embedded
@@ -136,33 +136,41 @@ class MyProjectsScreen extends StatelessWidget {
 
             return Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
-                  child: AppButton(
-                    label: '+ Create New Project',
-                    onPressed: () async {
-                      await Navigator.of(context)
-                          .pushNamed(AppRoutes.createProject);
-                      if (context.mounted) cubit.loadData();
-                    },
+                Container(
+                  color: c.backgroundPrimary,
+                  child: Column(
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 10),
+                        child: AppButton(
+                          label: '+ Create New Project',
+                          onPressed: () async {
+                            await Navigator.of(context)
+                                .pushNamed(AppRoutes.createProject);
+                            if (context.mounted) cubit.loadData();
+                          },
+                        ),
+                      ),
+                      TabBar(
+                        isScrollable: true,
+                        tabAlignment: TabAlignment.start,
+                        labelColor: c.primary,
+                        unselectedLabelColor: c.textSecondary,
+                        indicatorColor: c.primary,
+                        indicatorWeight: 2.5,
+                        dividerColor: c.border,
+                        labelStyle: AppStyles.body12Bold(context),
+                        unselectedLabelStyle: AppStyles.body12Medium(context),
+                        tabs: [
+                          Tab(text: 'Ongoing (${data.ongoing.length})'),
+                          Tab(text: 'Applied (${data.myApplications.length})'),
+                          Tab(text: 'Invited (${data.pendingInvitations.length})'),
+                          Tab(text: 'Drafted (${data.drafted.length})'),
+                          Tab(text: 'Previous (${data.previous.length})'),
+                        ],
+                      ),
+                    ],
                   ),
-                ),
-                TabBar(
-                  isScrollable: true,
-                  tabAlignment: TabAlignment.start,
-                  labelColor: c.primary,
-                  unselectedLabelColor: c.textSecondary,
-                  indicatorColor: c.primary,
-                  dividerColor: c.border,
-                  labelStyle: AppStyles.body12Bold(context),
-                  unselectedLabelStyle: AppStyles.body12Medium(context),
-                  tabs: [
-                    Tab(text: 'Ongoing (${data.ongoing.length})'),
-                    Tab(text: 'Applied (${data.myApplications.length})'),
-                    Tab(text: 'Invited (${data.pendingInvitations.length})'),
-                    Tab(text: 'Drafted (${data.drafted.length})'),
-                    Tab(text: 'Previous (${data.previous.length})'),
-                  ],
                 ),
                 Expanded(
                   child: TabBarView(

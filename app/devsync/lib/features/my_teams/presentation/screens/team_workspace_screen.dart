@@ -1,7 +1,12 @@
+import 'package:devsync/core/di/service_locator.dart';
 import 'package:devsync/core/routing/app_router.dart';
+import 'package:devsync/core/routing/app_routes.dart';
 import 'package:devsync/core/shared/buttons/app_secondary_button.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
+import 'package:devsync/features/chat/data/models/chat_message.dart';
+import 'package:devsync/features/chat/data/repositories/chat_repository.dart';
+import 'package:devsync/features/chat/presentation/screens/team_chat_screen.dart';
 import 'package:flutter/material.dart';
 import '../../data/app_state.dart';
 import '../widgets/common.dart';
@@ -117,6 +122,40 @@ class TeamWorkspaceScreen extends StatelessWidget {
                 ? '$open open • Manage sprint tasks & approvals'
                 : '$open assigned to you • Track & submit for review',
             onTap: () => AppRouter.toTaskBoard(context, team),
+          ),
+          const SizedBox(height: 10),
+          StreamBuilder<List<ChatMessage>>(
+            stream: ServiceLocator.get<ChatRepository>().watchAllTeamMessages(
+              team.id,
+            ),
+            builder: (context, snapshot) {
+              final repo = ServiceLocator.get<ChatRepository>();
+              final myUid = repo.currentUserId ?? '';
+              final allowedIds = TeamChatScreen.accessibleChannels(
+                team,
+                myUid,
+              ).map((ch) => ch.id).toSet();
+              final unreadCount = (snapshot.data ?? const <ChatMessage>[])
+                  .where(
+                    (m) =>
+                        allowedIds.contains(m.channelId) &&
+                        !m.isDeleted &&
+                        m.senderId != myUid &&
+                        !m.readBy.contains(myUid),
+                  )
+                  .length;
+              return HubTile(
+                icon: Icons.forum_outlined,
+                title: 'Team Chat',
+                subtitle: unreadCount > 0
+                    ? '$unreadCount unread ${unreadCount == 1 ? 'message' : 'messages'} • Real-time discussion'
+                    : '#general & track channels • Real-time discussion',
+                badgeCount: unreadCount,
+                onTap: () => Navigator.of(
+                  context,
+                ).pushNamed(AppRoutes.teamChat, arguments: team),
+              );
+            },
           ),
           const SizedBox(height: 10),
           HubTile(

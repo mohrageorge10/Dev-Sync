@@ -155,11 +155,11 @@ class _BasicInfoScreenState extends State<BasicInfoScreen> {
             ),
           ProfileSectionLabel(
             'Short bio',
-            trailing: '${profile.bio.length} / 200',
+            trailing: '${profile.bio.length} / 500',
           ),
           TextField(
             controller: _bioController,
-            maxLength: 200,
+            maxLength: 500,
             maxLines: 3,
             style: AppStyles.inputText(context),
             onChanged: (v) => profile.setBasic(bioText: v),

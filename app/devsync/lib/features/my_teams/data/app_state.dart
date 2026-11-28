@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:devsync/core/di/service_locator.dart';
+import 'package:devsync/core/services/firebase/presence_service.dart';
 import 'package:devsync/features/my_projects/presentation/cubit/my_projects_cubit.dart';
 import 'package:devsync/features/my_teams/data/models/models.dart';
 import 'package:devsync/features/my_teams/data/repositories/teams_repository.dart';
@@ -25,12 +26,13 @@ class TeamsController extends ChangeNotifier {
   late Member me;
   final List<Team> _teams = [];
   final List<TaskItem> _tasks = [];
-  Set<String> _onlineUserIds = {};
+  Map<String, DateTime?> _onlineLastSeen = {};
   int _nextNumber = 104;
 
   // Real-time stream subscriptions (cleaned up on reset/dispose).
   StreamSubscription<List<Map<String, dynamic>>>? _teamsSub;
-  StreamSubscription<Set<String>>? _onlineSub;
+  StreamSubscription<Map<String, DateTime?>>? _onlineSub;
+  Timer? _presenceSweepTimer;
   final Map<String, StreamSubscription<List<Member>>> _memberSubs = {};
   final Map<String, StreamSubscription<List<Map<String, dynamic>>>> _taskSubs =
       {};
@@ -40,9 +42,12 @@ class TeamsController extends ChangeNotifier {
 
   List<Team> get teams => List.unmodifiable(_teams);
 
-  // Whether a team member is currently online.
-  bool isMemberOnline(String memberId) =>
-      memberId == me.id || _onlineUserIds.contains(memberId);
+  // Whether a team member is currently online (fresh within 75s).
+  bool isMemberOnline(String memberId) {
+    if (memberId == me.id) return true;
+    final lastSeen = _onlineLastSeen[memberId];
+    return lastSeen != null && PresenceService.isRecentlyOnline(true, lastSeen);
+  }
 
   // Safe lookups returning null if a team or task was deleted/left.
   Team? findTeamById(String id) => _teams.where((t) => t.id == id).firstOrNull;
@@ -173,12 +178,18 @@ class TeamsController extends ChangeNotifier {
 
     _cancelStreams();
 
-    _onlineSub = repo.watchOnlineUserIds().listen((ids) {
+    _onlineSub = repo.watchOnlineUserLastSeen().listen((map) {
       Timer.run(() {
-        _onlineUserIds = ids;
+        _onlineLastSeen = map;
         notifyListeners();
       });
     }, onError: (_) {});
+
+    // Periodically re-evaluate lastSeen freshness so closed tabs drop offline automatically.
+    _presenceSweepTimer = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => notifyListeners(),
+    );
 
     _teamsSub = repo.watchTeamDocs().listen((docs) {
       Timer.run(() {
@@ -278,6 +289,8 @@ class TeamsController extends ChangeNotifier {
     _teamsSub = null;
     _onlineSub?.cancel();
     _onlineSub = null;
+    _presenceSweepTimer?.cancel();
+    _presenceSweepTimer = null;
     for (final s in _memberSubs.values) {
       s.cancel();
     }
@@ -575,7 +588,7 @@ class TeamsController extends ChangeNotifier {
   void reset() {
     _cancelStreams();
     _hasLoaded = false;
-    _onlineUserIds = {};
+    _onlineLastSeen = {};
     _teams.clear();
     _tasks.clear();
     _nextNumber = 104;

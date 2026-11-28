@@ -86,12 +86,12 @@ class EditBasicSection extends StatelessWidget {
           ),
         ProfileSectionLabel(
           'Short bio',
-          trailing: '${profile.bio.length} / 200',
+          trailing: '${profile.bio.length} / 500',
           icon: Icons.notes_rounded,
         ),
         TextField(
           controller: bioController,
-          maxLength: 200,
+          maxLength: 500,
           maxLines: 3,
           style: AppStyles.inputText(context),
           onChanged: (v) => profile.setBasic(bioText: v),

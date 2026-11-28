@@ -1,7 +1,12 @@
+import 'package:devsync/core/animations/app_page_route.dart';
+import 'package:devsync/core/di/service_locator.dart';
 import 'package:devsync/core/routing/app_routes.dart';
 import 'package:devsync/core/shared/feedback/app_feedback.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
+import 'package:devsync/features/chat/presentation/screens/direct_chat_screen.dart';
+import 'package:devsync/features/discover_project/data/repositories/discover_repository.dart';
+import 'package:devsync/features/discover_project/presentation/screens/public_profile_screen.dart';
 import 'package:flutter/material.dart';
 import '../../data/app_state.dart';
 import '../../data/models/models.dart';
@@ -79,6 +84,11 @@ class TeamMembersScreen extends StatelessWidget {
               member: m,
               isMe: m.id == state.me.id,
               isOnline: state.isMemberOnline(m.id),
+              onTap: () => _showMemberActionsSheet(
+                context,
+                m,
+                isMe: m.id == state.me.id,
+              ),
               onManageTap: isOwner
                   ? () => m.isOwner
                         ? _showOwnerSelfRoleSheet(context, state, team, m)
@@ -105,6 +115,133 @@ class TeamMembersScreen extends StatelessWidget {
             ],
           ],
         ],
+      ),
+    );
+  }
+
+  // Quick action sheet when tapping a member card: View Profile or Send Message.
+  Future<void> _showMemberActionsSheet(
+    BuildContext context,
+    Member member, {
+    required bool isMe,
+  }) async {
+    final c = context.colors;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: c.backgroundPrimary,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+              child: Row(
+                children: [
+                  if (member.photoUrl != null && member.photoUrl!.isNotEmpty)
+                    CircleAvatar(
+                      radius: 20,
+                      backgroundColor: c.subtleBlueSurface,
+                      backgroundImage: NetworkImage(member.photoUrl!),
+                    )
+                  else
+                    Avatar(member.initials, size: 40),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isMe ? '${member.name} (You)' : member.name,
+                          style: AppStyles.body14Bold(ctx),
+                        ),
+                        Text(
+                          '${member.role} • ${member.handle}',
+                          style: AppStyles.body11Secondary(ctx),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Divider(color: c.border),
+            ListTile(
+              leading: Icon(Icons.person_outline_rounded, color: c.primary),
+              title: Text(
+                'View Profile',
+                style: AppStyles.body14Bold(ctx),
+              ),
+              subtitle: Text(
+                'See portfolio, skills, GitHub & projects',
+                style: AppStyles.body11Secondary(ctx),
+              ),
+              onTap: () async {
+                Navigator.pop(ctx);
+                await _openMemberProfile(context, member, isMe: isMe);
+              },
+            ),
+            if (!isMe)
+              ListTile(
+                leading: Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  color: c.primary,
+                ),
+                title: Text(
+                  'Send Message',
+                  style: AppStyles.body14Bold(ctx),
+                ),
+                subtitle: Text(
+                  'Start a direct 1-on-1 chat with ${member.name}',
+                  style: AppStyles.body11Secondary(ctx),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.of(context).push(
+                    AppPageRoute(
+                      builder: (_) => DirectChatScreen(
+                        peerId: member.id,
+                        peerName: member.name,
+                        peerTrack: member.role,
+                        peerPhotoUrl: member.photoUrl ?? '',
+                        peerHandle: member.handle,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openMemberProfile(
+    BuildContext context,
+    Member member, {
+    required bool isMe,
+  }) async {
+    if (!ServiceLocator.isRegistered<DiscoverRepository>()) return;
+    final dev = await ServiceLocator.get<DiscoverRepository>()
+        .fetchDeveloperById(member.id);
+    if (!context.mounted) return;
+    if (dev == null) {
+      showSnack(
+        context,
+        'Could not load profile for ${member.name}',
+        type: AppFeedbackType.error,
+      );
+      return;
+    }
+    Navigator.of(context).push(
+      AppPageRoute(
+        builder: (_) => PublicProfileScreen(
+          developer: dev,
+          showBottomBar: !isMe,
+        ),
       ),
     );
   }

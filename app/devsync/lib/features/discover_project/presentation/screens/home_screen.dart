@@ -41,7 +41,7 @@ class _HomeView extends StatelessWidget {
     final cubit = context.read<DiscoverCubit>();
 
     return Scaffold(
-      backgroundColor: c.backgroundPrimary,
+      backgroundColor: c.surface,
       appBar: const CustomAppBar(
         title: 'DevSync',
         leading: Align(alignment: Alignment.center, child: DevSyncLogo()),
@@ -51,7 +51,7 @@ class _HomeView extends StatelessWidget {
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 28),
+            padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
             child: Column(
               spacing: 20,
               crossAxisAlignment: CrossAxisAlignment.start,

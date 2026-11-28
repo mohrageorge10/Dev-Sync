@@ -30,11 +30,18 @@ class DeveloperProfileCard extends StatelessWidget {
     final initial = name.trim().isNotEmpty ? name.trim()[0].toUpperCase() : '?';
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: c.backgroundPrimary,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: c.border),
+        boxShadow: [
+          BoxShadow(
+            color: c.primary.withValues(alpha: 0.045),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -74,9 +81,19 @@ class DeveloperProfileCard extends StatelessWidget {
                 ),
               ),
               if (matchPercent != null)
-                Text(
-                  '$matchPercent%',
-                  style: AppStyles.body12Bold(context, color: c.primary),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: c.subtleBlueSurface,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    '$matchPercent% Match',
+                    style: AppStyles.body11Bold(context, color: c.primary),
+                  ),
                 ),
             ],
           ),

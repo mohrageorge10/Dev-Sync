@@ -23,11 +23,10 @@ class PresenceService {
   String? _activeUid;
   bool _started = false;
 
-  // Consider a user online if flagged online and last seen within 5 minutes.
+  // Consider a user online if flagged online and last seen within 75 seconds.
   static bool isRecentlyOnline(bool isOnline, DateTime? lastSeen) {
-    if (!isOnline) return false;
-    if (lastSeen == null) return true;
-    return DateTime.now().difference(lastSeen).inMinutes <= 5;
+    if (!isOnline || lastSeen == null) return false;
+    return DateTime.now().difference(lastSeen).inSeconds <= 75;
   }
 
   // Format human-readable presence text (e.g. "Online", "Active 4m ago").
@@ -90,7 +89,7 @@ class PresenceService {
   void _startHeartbeat() {
     _heartbeat?.cancel();
     _heartbeat = Timer.periodic(
-      const Duration(minutes: 2),
+      const Duration(seconds: 30),
       (_) => _setOnline(true),
     );
   }

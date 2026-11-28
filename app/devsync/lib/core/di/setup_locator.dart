@@ -8,6 +8,7 @@ import 'package:devsync/core/services/firebase/presence_service.dart';
 import 'package:devsync/features/ai_match/di/ai_match_di.dart';
 import 'package:devsync/features/auth/data/repositories/auth_repository.dart';
 import 'package:devsync/features/auth/presentation/cubit/auth_cubit.dart';
+import 'package:devsync/features/chat/data/repositories/chat_repository.dart';
 import 'package:devsync/features/create_project/data/repositories/builders_repository.dart';
 import 'package:devsync/features/create_project/data/repositories/project_repository.dart';
 import 'package:devsync/features/discover_project/data/repositories/discover_repository.dart';
@@ -118,6 +119,14 @@ void setupLocator() {
   );
   ServiceLocator.registerLazySingleton<MyProjectsCubit>(
     () => MyProjectsCubit(ServiceLocator.get<MyProjectsRepo>()),
+  );
+
+  // Chat Repository (Team/Track Chat & Direct Messages)
+  ServiceLocator.registerLazySingleton<ChatRepository>(
+    () => ChatRepository(
+      firestoreService: ServiceLocator.get<FirestoreService>(),
+      authService: ServiceLocator.get<FirebaseAuthService>(),
+    ),
   );
 
   // AI Match Repositories & Cubits (real Firestore data only)
