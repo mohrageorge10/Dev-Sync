@@ -1,10 +1,19 @@
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="app/devsync/assets/images/light_logo.png" />
-    <source media="(prefers-color-scheme: light)" srcset="app/devsync/assets/images/dark_logo.png" />
-    <img src="app/devsync/assets/images/dark_logo.png" alt="DevSync Logo" width="130" />
-  </picture>
-</p>
+<div align="center">
+  <table>
+    <tr>
+      <td align="center" width="200">
+        <img src="app/devsync/assets/images/dark_logo.png" alt="DevSync Light Theme Logo" width="130" />
+        <br />
+        <sub><strong>☀️ Light Theme</strong></sub>
+      </td>
+      <td align="center" width="200">
+        <img src="app/devsync/assets/images/light_logo.png" alt="DevSync Dark Theme Logo" width="130" />
+        <br />
+        <sub><strong>🌙 Dark Theme</strong></sub>
+      </td>
+    </tr>
+  </table>
+</div>
 
 <h1 align="center">DevSync</h1>
 
