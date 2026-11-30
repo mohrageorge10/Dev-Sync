@@ -1,8 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:devsync/core/di/service_locator.dart';
+import 'package:devsync/core/routing/app_routes.dart';
 import 'package:devsync/core/services/firebase/firebase_auth_service.dart';
 import 'package:devsync/core/services/firebase/firebase_constants.dart';
 import 'package:devsync/core/services/firebase/firestore_service.dart';
 import 'package:devsync/core/services/firebase/presence_service.dart';
+import 'package:devsync/features/notifications/data/models/app_notification.dart';
+import 'package:devsync/features/notifications/data/repositories/notifications_repository.dart';
 import 'package:devsync/features/my_teams/data/models/models.dart';
 import 'package:flutter/material.dart';
 
@@ -774,7 +778,12 @@ class TeamsRepository {
   }
 
   // Persist a created or updated task to teams/{teamId}/tasks/{taskId}.
-  Future<void> saveTask(TaskItem task) async {
+  Future<void> saveTask(
+    TaskItem task, {
+    String? teamName,
+    bool isReview = false,
+    bool silent = false,
+  }) async {
     final uid = _auth.currentUserId;
     if (uid == null) return;
     try {
@@ -788,6 +797,38 @@ class TeamsRepository {
         },
         merge: true,
       );
+      if (silent) return;
+      final assigneeId = task.assignee?.id ?? '';
+      if (assigneeId.isNotEmpty &&
+          assigneeId != uid &&
+          ServiceLocator.isRegistered<NotificationsRepository>()) {
+        var resolvedTeam = (teamName ?? '').trim();
+        if (resolvedTeam.isEmpty) {
+          try {
+            final teamDoc = await _firestore.getDocument(
+              collectionPath: FirebaseConstants.teamsCollection,
+              docId: task.teamId,
+            );
+            resolvedTeam = (teamDoc?['name'] ?? '').toString().trim();
+          } catch (_) {}
+        }
+        final teamLabel = resolvedTeam.isNotEmpty ? resolvedTeam : 'Team';
+        final note = (task.reviewNote ?? '').trim();
+        await ServiceLocator.get<NotificationsRepository>().sendNotification(
+          recipientId: assigneeId,
+          type: isReview
+              ? AppNotificationType.taskReviewed
+              : AppNotificationType.taskAssigned,
+          title: isReview
+              ? 'Task Reviewed • $teamLabel'
+              : 'Task in $teamLabel',
+          body: isReview
+              ? '"${task.title}" → ${task.status.name}${note.isNotEmpty ? ' ($note)' : ''}'
+              : '${task.title} • ${task.status.name} (${task.priority.name})',
+          targetRoute: AppRoutes.myTeams,
+          targetId: task.teamId,
+        );
+      }
     } catch (_) {}
   }
 

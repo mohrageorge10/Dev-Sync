@@ -1,10 +1,13 @@
+import 'package:devsync/app_bootstrap.dart';
 import 'package:devsync/core/di/service_locator.dart';
 import 'package:devsync/core/networking/api/api_consumer.dart';
 import 'package:devsync/core/networking/api/dio_consumer.dart';
 import 'package:devsync/core/services/cloudinary/cloudinary_service.dart';
 import 'package:devsync/core/services/firebase/firebase_auth_service.dart';
 import 'package:devsync/core/services/firebase/firestore_service.dart';
+import 'package:devsync/core/services/firebase/local_notifications_service.dart';
 import 'package:devsync/core/services/firebase/presence_service.dart';
+import 'package:devsync/core/services/firebase/push_notifications_service.dart';
 import 'package:devsync/features/ai_match/di/ai_match_di.dart';
 import 'package:devsync/features/auth/data/repositories/auth_repository.dart';
 import 'package:devsync/features/auth/presentation/cubit/auth_cubit.dart';
@@ -18,6 +21,7 @@ import 'package:devsync/features/my_projects/data/repo/my_projects_repo.dart';
 import 'package:devsync/features/my_projects/presentation/cubit/my_projects_cubit.dart';
 import 'package:devsync/features/my_teams/data/app_state.dart';
 import 'package:devsync/features/my_teams/data/repositories/teams_repository.dart';
+import 'package:devsync/features/notifications/data/repositories/notifications_repository.dart';
 import 'package:devsync/features/profile/data/repositories/profile_repository.dart';
 import 'package:devsync/features/profile/presentation/cubit/profile_controller.dart';
 import 'package:devsync/features/settings/data/repositories/settings_repository.dart';
@@ -144,6 +148,27 @@ void setupLocator() {
     () => SettingsRepository(
       firestoreService: ServiceLocator.get<FirestoreService>(),
       authService: ServiceLocator.get<FirebaseAuthService>(),
+    ),
+  );
+
+  // Notifications Repository, Local Notifications & FCM Push Service
+  ServiceLocator.registerLazySingleton<LocalNotificationsService>(
+    () => LocalNotificationsService(navigatorKey: appNavigatorKey),
+  );
+  ServiceLocator.registerLazySingleton<NotificationsRepository>(
+    () => NotificationsRepository(
+      firestoreService: ServiceLocator.get<FirestoreService>(),
+      authService: ServiceLocator.get<FirebaseAuthService>(),
+      dio: ServiceLocator.get<Dio>(),
+    ),
+  );
+  ServiceLocator.registerLazySingleton<PushNotificationsService>(
+    () => PushNotificationsService(
+      firestoreService: ServiceLocator.get<FirestoreService>(),
+      authService: ServiceLocator.get<FirebaseAuthService>(),
+      notificationsRepository: ServiceLocator.get<NotificationsRepository>(),
+      localNotifications: ServiceLocator.get<LocalNotificationsService>(),
+      navigatorKey: appNavigatorKey,
     ),
   );
 

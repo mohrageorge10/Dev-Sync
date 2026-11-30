@@ -1,8 +1,12 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:devsync/core/di/service_locator.dart';
+import 'package:devsync/core/routing/app_routes.dart';
 import 'package:devsync/core/services/firebase/firebase_auth_service.dart';
 import 'package:devsync/core/services/firebase/firebase_constants.dart';
 import 'package:devsync/core/services/firebase/firestore_service.dart';
 import 'package:devsync/features/chat/data/models/chat_message.dart';
+import 'package:devsync/features/notifications/data/models/app_notification.dart';
+import 'package:devsync/features/notifications/data/repositories/notifications_repository.dart';
 
 // Real-time Firestore repository for Team/Track chats and Direct Messages (DMs).
 class ChatRepository {
@@ -91,6 +95,9 @@ class ChatRepository {
   Future<void> sendTeamMessage({
     required String teamId,
     required String channelId,
+    String teamName = '',
+    String channelLabel = '',
+    List<({String id, String name, String handle})> roomMembers = const [],
     String text = '',
     ChatAttachment? attachment,
     ChatMessage? replyTo,
@@ -133,6 +140,44 @@ class ChatRepository {
         'createdAt': _firestore.serverTimestamp,
       },
     );
+
+    // Notify team room members with clear Team + Channel context.
+    if (roomMembers.isNotEmpty &&
+        ServiceLocator.isRegistered<NotificationsRepository>()) {
+      final notifRepo = ServiceLocator.get<NotificationsRepository>();
+      final resolvedTeam = teamName.trim().isNotEmpty ? teamName.trim() : 'Team';
+      final resolvedChannel =
+          channelLabel.trim().isNotEmpty ? channelLabel.trim() : '#$channelId';
+      final preview = clean.isNotEmpty
+          ? clean
+          : (attachment?.isImage == true
+                ? '📷 Sent a photo'
+                : '📎 ${attachment?.name ?? 'Attachment'}');
+      final lower = clean.toLowerCase();
+      final mentionsEveryone = lower.contains('@everyone');
+
+      for (final m in roomMembers.take(20)) {
+        if (m.id.isEmpty || m.id == uid) continue;
+        final handle = m.handle.replaceAll('@', '').trim().toLowerCase();
+        final first = m.name.trim().split(' ').first.toLowerCase();
+        final isMentioned =
+            mentionsEveryone ||
+            (handle.isNotEmpty && lower.contains('@$handle')) ||
+            (first.length >= 3 && lower.contains('@$first'));
+
+        await notifRepo.sendNotification(
+          recipientId: m.id,
+          type: AppNotificationType.mention,
+          title: isMentioned
+              ? '${sender.name} mentioned you • $resolvedTeam ($resolvedChannel)'
+              : '$resolvedTeam • $resolvedChannel',
+          body: isMentioned ? preview : '${sender.name}: $preview',
+          senderName: sender.name,
+          targetRoute: AppRoutes.myTeams,
+          targetId: teamId,
+        );
+      }
+    }
   }
 
   // Mark unread team messages from other users as read by the current user.
@@ -235,10 +280,8 @@ class ChatRepository {
     return chatId;
   }
 
-  // Real-time stream of all direct chats for the current user (cached broadcast to avoid duplicate listeners).
-  Stream<List<DirectChatThread>> watchMyDirectChats() {
-    final uid = _auth.currentUserId;
-    if (uid == null) return const Stream.empty();
+  // Shared broadcast stream of all direct chats to avoid duplicate Firestore listeners.
+  Stream<List<DirectChatThread>> _ensureDirectChatsStream(String uid) {
     if (_cachedDirectChatsUid != uid || _cachedDirectChatsStream == null) {
       _cachedDirectChatsUid = uid;
       _lastDirectChats = null;
@@ -266,6 +309,22 @@ class ChatRepository {
     }
     return _cachedDirectChatsStream!;
   }
+
+  // Real-time stream of all direct chats, replaying the latest snapshot to late subscribers.
+  Stream<List<DirectChatThread>> watchMyDirectChats() async* {
+    final uid = _auth.currentUserId;
+    if (uid == null) {
+      yield const <DirectChatThread>[];
+      return;
+    }
+    final stream = _ensureDirectChatsStream(uid);
+    if (_lastDirectChats != null) {
+      yield _lastDirectChats!;
+    }
+    yield* stream;
+  }
+
+  bool get hasDirectChatsSnapshot => _lastDirectChats != null;
 
   List<DirectChatThread> get lastDirectChats =>
       _lastDirectChats ?? const <DirectChatThread>[];
@@ -367,6 +426,18 @@ class ChatRepository {
       },
       merge: true,
     );
+
+    if (ServiceLocator.isRegistered<NotificationsRepository>()) {
+      await ServiceLocator.get<NotificationsRepository>().sendNotification(
+        recipientId: peerId,
+        type: AppNotificationType.directMessage,
+        title: 'New message from ${sender.name}',
+        body: preview,
+        senderName: sender.name,
+        targetRoute: AppRoutes.messagesInbox,
+        targetId: chatId,
+      );
+    }
   }
 
   // Mark unread direct messages from peer as read by current user.

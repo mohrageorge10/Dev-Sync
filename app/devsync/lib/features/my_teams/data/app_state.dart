@@ -524,6 +524,9 @@ class TeamsController extends ChangeNotifier {
     await _repository?.deleteTeam(teamId);
   }
 
+  String _teamNameFor(String teamId) =>
+      _teams.where((t) => t.id == teamId).firstOrNull?.name ?? '';
+
   // Create or update a task (requires createEditTasks permission).
   Future<void> saveTask(TaskItem task) async {
     if (!canCreateEditTasks(task.teamId)) return;
@@ -534,7 +537,7 @@ class TeamsController extends ChangeNotifier {
       _tasks[i] = task;
     }
     notifyListeners();
-    await _repository?.saveTask(task);
+    await _repository?.saveTask(task, teamName: _teamNameFor(task.teamId));
   }
 
   // Delete a task (requires deleteTasks permission).
@@ -564,7 +567,14 @@ class TeamsController extends ChangeNotifier {
       task.reviewNote = reviewNote.trim().isEmpty ? null : reviewNote.trim();
     }
     notifyListeners();
-    await _repository?.saveTask(task);
+    final isReview =
+        status == TaskStatus.done ||
+        (reviewNote != null && reviewNote.trim().isNotEmpty);
+    await _repository?.saveTask(
+      task,
+      teamName: _teamNameFor(task.teamId),
+      isReview: isReview,
+    );
   }
 
   // Toggle an acceptance criterion and persist.
@@ -573,7 +583,11 @@ class TeamsController extends ChangeNotifier {
     if (task == null || index < 0 || index >= task.criteria.length) return;
     task.criteria[index].done = !task.criteria[index].done;
     notifyListeners();
-    await _repository?.saveTask(task);
+    await _repository?.saveTask(
+      task,
+      teamName: _teamNameFor(task.teamId),
+      silent: true,
+    );
   }
 
   // Leave a team locally and in Firestore.

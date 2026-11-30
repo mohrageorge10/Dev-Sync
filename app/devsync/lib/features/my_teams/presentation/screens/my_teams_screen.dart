@@ -1,3 +1,4 @@
+import 'package:devsync/core/animations/app_shimmer.dart';
 import 'package:devsync/core/routing/app_router.dart';
 import 'package:devsync/core/routing/app_routes.dart';
 import 'package:devsync/core/shared/app_bar/custom_app_bar.dart';
@@ -35,13 +36,12 @@ class MyTeamsScreen extends StatelessWidget {
                 onPressed: () => Navigator.of(context).pop(),
               )
             : null,
-        onNotificationTap: () => showSnack(context, 'No new notifications'),
       ),
       body: GlassScaffoldBackground(
         child: SafeArea(
           bottom: false,
           child: state.isLoading && teams.isEmpty
-              ? const Center(child: CircularProgressIndicator())
+              ? const ProjectListShimmer()
               : RefreshIndicator(
                   onRefresh: () => state.loadData(force: true),
                   child: ListView(

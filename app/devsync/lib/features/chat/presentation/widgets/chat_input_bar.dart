@@ -332,52 +332,57 @@ class _ChatInputBarState extends State<ChatInputBar> {
             Container(
               width: double.infinity,
               margin: const EdgeInsets.fromLTRB(12, 4, 12, 0),
-              padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+              clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(
                 color: c.backgroundPrimary,
                 borderRadius: BorderRadius.circular(14),
-                border: Border(
-                  left: BorderSide(color: c.primary, width: 3.5),
-                  top: BorderSide(color: c.border),
-                  right: BorderSide(color: c.border),
-                  bottom: BorderSide(color: c.border),
-                ),
+                border: Border.all(color: c.border),
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Replying to ${widget.replyingTo!.senderName}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppStyles.body12Bold(
-                            context,
-                            color: c.primary,
-                          ),
+              child: IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(width: 4, color: c.primary),
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(10, 8, 4, 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              widget.replyingTo!.senderName.trim().isNotEmpty
+                                  ? 'Replying to ${widget.replyingTo!.senderName}'
+                                  : 'Replying to message',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppStyles.body12Bold(
+                                context,
+                                color: c.primary,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              widget.replyingTo!.text.isNotEmpty
+                                  ? widget.replyingTo!.text
+                                  : widget.replyingTo!.isImageAttachment
+                                  ? '📷 Photo'
+                                  : '📎 ${widget.replyingTo!.attachmentName}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppStyles.body12Secondary(context),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 2),
-                        Text(
-                          widget.replyingTo!.text.isNotEmpty
-                              ? widget.replyingTo!.text
-                              : widget.replyingTo!.isImageAttachment
-                              ? '📷 Photo'
-                              : '📎 ${widget.replyingTo!.attachmentName}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppStyles.body12Secondary(context),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    icon: Icon(Icons.close, size: 16, color: c.textSecondary),
-                    onPressed: widget.onCancelReply,
-                  ),
-                ],
+                    IconButton(
+                      visualDensity: VisualDensity.compact,
+                      icon: Icon(Icons.close, size: 16, color: c.textSecondary),
+                      onPressed: widget.onCancelReply,
+                    ),
+                  ],
+                ),
               ),
             ),
           if (_uploading || _pendingAttachment != null)

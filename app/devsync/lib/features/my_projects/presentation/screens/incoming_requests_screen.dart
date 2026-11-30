@@ -1,4 +1,5 @@
 import 'package:devsync/core/animations/app_page_route.dart';
+import 'package:devsync/core/animations/app_shimmer.dart';
 import 'package:devsync/core/shared/app_bar/custom_app_bar.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
@@ -30,7 +31,7 @@ class IncomingRequestsScreen extends StatelessWidget {
       body: BlocBuilder<MyProjectsCubit, MyProjectsState>(
         builder: (context, state) {
           if (state is! MyProjectsLoaded) {
-            return const Center(child: CircularProgressIndicator());
+            return const ChatListShimmer(itemCount: 4);
           }
           final applicants = projectId == null
               ? state.pendingApplicants

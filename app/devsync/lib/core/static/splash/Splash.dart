@@ -45,7 +45,7 @@ class _SplashState extends State<Splash> {
       if (ServiceLocator.isRegistered<ProfileController>()) {
         final profile = ServiceLocator.get<ProfileController>();
         await profile.loadProfile(force: true);
-        if (!profile.isCoreProfileComplete) {
+        if (!profile.lastLoadFailed && !profile.isCoreProfileComplete) {
           targetRoute = AppRoutes.profileBasicInfo;
         }
       }

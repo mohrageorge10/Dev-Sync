@@ -1,10 +1,14 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:devsync/core/di/service_locator.dart';
+import 'package:devsync/core/routing/app_routes.dart';
 import 'package:devsync/core/services/firebase/firebase_auth_service.dart';
 import 'package:devsync/core/services/firebase/firebase_constants.dart';
 import 'package:devsync/core/services/firebase/firestore_service.dart';
 import 'package:devsync/core/services/firebase/presence_service.dart';
 import 'package:devsync/features/chat/data/models/chat_message.dart';
 import 'package:devsync/features/community/data/models/track_community.dart';
+import 'package:devsync/features/notifications/data/models/app_notification.dart';
+import 'package:devsync/features/notifications/data/repositories/notifications_repository.dart';
 
 // Real-time Firestore repository for Track Communities (membership, roster & chat).
 class CommunityRepository {
@@ -177,6 +181,8 @@ class CommunityRepository {
   // Send a text and/or attachment message (with optional reply) to a community.
   Future<void> sendCommunityMessage({
     required String trackId,
+    String communityName = '',
+    List<CommunityMember> members = const [],
     String text = '',
     ChatAttachment? attachment,
     ChatMessage? replyTo,
@@ -219,6 +225,43 @@ class CommunityRepository {
         'createdAt': _firestore.serverTimestamp,
       },
     );
+
+    // Notify developers mentioned via @handle or @everyone in this Track Community.
+    if (clean.contains('@') &&
+        members.isNotEmpty &&
+        ServiceLocator.isRegistered<NotificationsRepository>()) {
+      final notifRepo = ServiceLocator.get<NotificationsRepository>();
+      final resolvedCommunity = communityName.trim().isNotEmpty
+          ? communityName.trim()
+          : 'Community';
+      final lower = clean.toLowerCase();
+      final mentionsEveryone = lower.contains('@everyone');
+
+      for (final m in members.take(30)) {
+        if (m.id.isEmpty || m.id == uid) continue;
+        final handle = m.handle.replaceAll('@', '').trim().toLowerCase();
+        final first = m.name.trim().split(' ').first.toLowerCase();
+        final compact = m.name.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+        final isMentioned =
+            mentionsEveryone ||
+            (handle.isNotEmpty && lower.contains('@$handle')) ||
+            (compact.length >= 3 && lower.contains('@$compact')) ||
+            (first.length >= 3 && lower.contains('@$first'));
+        if (!isMentioned) continue;
+
+        await notifRepo.sendNotification(
+          recipientId: m.id,
+          type: AppNotificationType.community,
+          title: mentionsEveryone
+              ? '${sender.name} mentioned @everyone • $resolvedCommunity'
+              : '${sender.name} mentioned you • $resolvedCommunity',
+          body: clean,
+          senderName: sender.name,
+          targetRoute: AppRoutes.trackCommunities,
+          targetId: trackId,
+        );
+      }
+    }
   }
 
   // Mark unread community messages from other developers as read.

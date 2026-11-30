@@ -22,7 +22,7 @@ Future<void> onAuthenticated(BuildContext context) async {
   if (ServiceLocator.isRegistered<ProfileController>()) {
     final profile = ServiceLocator.get<ProfileController>();
     await profile.loadProfile(force: true);
-    if (!profile.isCoreProfileComplete) {
+    if (!profile.lastLoadFailed && !profile.isCoreProfileComplete) {
       route = AppRoutes.profileBasicInfo;
     }
   }

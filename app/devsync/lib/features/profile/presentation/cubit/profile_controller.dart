@@ -73,6 +73,8 @@ class ProfileController extends ChangeNotifier {
   bool behanceConnected = false;
   BehanceProfile? behanceProfile;
 
+  bool lastLoadFailed = false;
+
   static const int maxSoftSkills = 4;
   static const List<String> levels = [
     'Beginner',
@@ -97,7 +99,13 @@ class ProfileController extends ChangeNotifier {
       devSyncId = 'DS-${uid.substring(0, 5).toUpperCase()}';
     }
 
-    final doc = await _repository.fetchProfile();
+    Map<String, dynamic>? doc;
+    lastLoadFailed = false;
+    try {
+      doc = await _repository.fetchProfile();
+    } catch (_) {
+      lastLoadFailed = true;
+    }
     if (doc != null) {
       final publicId = doc[FirebaseConstants.fieldPublicId]?.toString();
       if (publicId != null && publicId.trim().isNotEmpty) {
@@ -638,15 +646,16 @@ class ProfileController extends ChangeNotifier {
   int get completedItems => checklist.where((e) => e.done).length;
   int get completion => (completedItems * 100 / checklist.length).round();
 
-  // Mandatory core profile gate required before entering the main app.
+  // Skip profile setup gate once profile completion reaches 70% or all core fields are filled.
   bool get isCoreProfileComplete =>
-      displayName.trim().length >= 2 &&
-      username.trim().length >= 3 &&
-      track != null &&
-      track!.trim().isNotEmpty &&
-      level != null &&
-      level!.trim().isNotEmpty &&
-      allSkills.isNotEmpty;
+      completion >= 70 ||
+      (displayName.trim().length >= 2 &&
+          username.trim().length >= 3 &&
+          track != null &&
+          track!.trim().isNotEmpty &&
+          level != null &&
+          level!.trim().isNotEmpty &&
+          allSkills.isNotEmpty);
 
   List<String> get allSkills => {
     if (subTrack != null && subTrack!.isNotEmpty) subTrack!,

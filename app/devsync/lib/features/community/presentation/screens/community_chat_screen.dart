@@ -1,4 +1,5 @@
 import 'package:devsync/core/animations/app_page_route.dart';
+import 'package:devsync/core/animations/app_shimmer.dart';
 import 'package:devsync/core/di/service_locator.dart';
 import 'package:devsync/core/shared/feedback/app_feedback.dart';
 import 'package:devsync/core/theme/app_colors.dart';
@@ -10,6 +11,7 @@ import 'package:devsync/features/chat/presentation/widgets/chat_message_bubble.d
 import 'package:devsync/features/chat/presentation/widgets/chat_wallpaper_background.dart';
 import 'package:devsync/features/community/data/models/track_community.dart';
 import 'package:devsync/features/community/data/repositories/community_repository.dart';
+import 'package:devsync/features/community/presentation/widgets/community_members_sheet.dart';
 import 'package:flutter/material.dart';
 
 // Full-screen real-time discussion room for a developer Track Community.
@@ -140,17 +142,26 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
         final members = memberSnap.data ?? const <CommunityMember>[];
         final onlineCount = members.where((m) => m.isOnline).length;
         final me = members.where((m) => m.id == myUid).firstOrNull;
-        final mentionCandidates = members
-            .where((m) => m.id != myUid)
-            .map(
-              (m) => MentionCandidate(
-                id: m.id,
-                label: m.name,
-                handle: m.handle,
-                subtitle: m.track,
-              ),
-            )
-            .toList();
+        final mentionCandidates = [
+          const MentionCandidate(
+            id: 'everyone',
+            label: 'Everyone',
+            handle: 'everyone',
+            subtitle: 'Notify all developers in this community',
+            isEveryone: true,
+          ),
+          for (final m in members.where((m) => m.id != myUid))
+            MentionCandidate(
+              id: m.id,
+              label: m.name,
+              handle: m.handle.replaceAll('@', '').trim().isNotEmpty
+                  ? m.handle.replaceAll('@', '').trim()
+                  : m.name
+                        .toLowerCase()
+                        .replaceAll(RegExp(r'[^a-z0-9]'), ''),
+              subtitle: m.track,
+            ),
+        ];
 
         return Scaffold(
           backgroundColor: c.surface,
@@ -163,44 +174,60 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
               onPressed: () => Navigator.of(context).pop(),
             ),
             titleSpacing: 0,
-            title: Row(
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: widget.community.accentColor.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(11),
-                  ),
-                  child: Icon(
-                    widget.community.icon,
-                    color: widget.community.accentColor,
-                    size: 19,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        widget.community.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppStyles.title15Bold(context),
-                      ),
-                      Text(
-                        '${members.length} developers • $onlineCount online',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppStyles.body11Secondary(context).copyWith(
-                          color: onlineCount > 0 ? c.success : c.textSecondary,
+            title: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: () => showCommunityMembersSheet(
+                context,
+                community: widget.community,
+                members: members,
+                currentUserId: myUid,
+              ),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 36,
+                      height: 36,
+                      decoration: BoxDecoration(
+                        color: widget.community.accentColor.withValues(
+                          alpha: 0.16,
                         ),
+                        borderRadius: BorderRadius.circular(11),
                       ),
-                    ],
-                  ),
+                      child: Icon(
+                        widget.community.icon,
+                        color: widget.community.accentColor,
+                        size: 19,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            widget.community.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppStyles.title15Bold(context),
+                          ),
+                          Text(
+                            '${members.length} developers • $onlineCount online',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppStyles.body11Secondary(context).copyWith(
+                              color: onlineCount > 0
+                                  ? c.success
+                                  : c.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
             actions: [
               IconButton(
@@ -248,7 +275,7 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
                     builder: (context, snapshot) {
                       if (snapshot.connectionState == ConnectionState.waiting &&
                           !snapshot.hasData) {
-                        return const Center(child: CircularProgressIndicator());
+                        return const ChatMessagesShimmer();
                       }
                       final messages = snapshot.data ?? const <ChatMessage>[];
                       if (messages.isEmpty) {
@@ -453,6 +480,8 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
                       if (reply != null) setState(() => _replyingTo = null);
                       return _repo.sendCommunityMessage(
                         trackId: widget.community.id,
+                        communityName: widget.community.name,
+                        members: members,
                         text: text,
                         attachment: attachment,
                         replyTo: reply,

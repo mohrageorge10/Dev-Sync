@@ -1,3 +1,4 @@
+import 'package:devsync/core/animations/app_shimmer.dart';
 import 'package:devsync/core/di/service_locator.dart';
 import 'package:devsync/core/routing/app_routes.dart';
 import 'package:devsync/core/shared/buttons/app_secondary_button.dart';
@@ -138,7 +139,7 @@ class _MatchHistoryScreenState extends State<MatchHistoryScreen> {
           }
 
           if (state is! MatchLoaded) {
-            return Center(child: CircularProgressIndicator(color: c.primary));
+            return const ProjectListShimmer();
           }
 
           final all = state.matches; // already sorted by score

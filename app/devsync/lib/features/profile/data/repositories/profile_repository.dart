@@ -23,7 +23,7 @@ class ProfileRepository {
   String? get currentDisplayName => _auth.currentUser?.displayName;
   String? get currentEmail => _auth.currentUser?.email;
 
-  // Load the current user's profile document from users/{uid}.
+  // Load the current user's profile document from users/{uid}. Throws on network/Firestore failure.
   Future<Map<String, dynamic>?> fetchProfile() async {
     final uid = _auth.currentUserId;
     if (uid == null) return null;
@@ -33,7 +33,11 @@ class ProfileRepository {
         docId: uid,
       );
     } catch (_) {
-      return null;
+      await Future.delayed(const Duration(milliseconds: 500));
+      return await _firestore.getDocument(
+        collectionPath: FirebaseConstants.usersCollection,
+        docId: uid,
+      );
     }
   }
 

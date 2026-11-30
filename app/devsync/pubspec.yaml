@@ -60,7 +60,8 @@ dependencies:
   # Dependency Injection
   get_it: ^9.3.0
   syncfusion_flutter_pdfviewer: ^35.2.12
-  permission_handler: ^13.0.2
+  permission_handler: ^12.0.1
+  flutter_local_notifications: ^22.0.0
 
 dev_dependencies:
   flutter_test:
@@ -122,8 +123,19 @@ flutter:
 flutter_launcher_icons:
   android: true
   ios: true
-  image_path: "assets/images/light_logo.png"
+  image_path: "assets/images/app_launcher_icon.png"
+  adaptive_icon_background: "#FFFFFF"
+  adaptive_icon_foreground: "assets/images/app_launcher_icon.png"
   min_sdk_android: 21
+  web:
+    generate: true
+    image_path: "assets/images/app_launcher_icon.png"
+    background_color: "#FFFFFF"
+    theme_color: "#2563EB"
+  windows:
+    generate: true
+    image_path: "assets/images/app_launcher_icon.png"
+    icon_size: 48
 
 flutter_assets:
   assets_path: assets/images/

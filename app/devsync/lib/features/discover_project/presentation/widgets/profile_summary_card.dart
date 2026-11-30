@@ -142,8 +142,11 @@ class ProfileSummaryCard extends StatelessWidget {
               children: [
                 _StatItem(count: d.repositoriesCount, label: 'Repositories'),
                 Container(
-                  width: 90,
-                  height: 46,
+                  constraints: const BoxConstraints(minWidth: 90),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
                     color: c.backgroundPrimary,
                     borderRadius: BorderRadius.circular(12),

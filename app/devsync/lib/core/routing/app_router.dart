@@ -42,6 +42,7 @@ import 'package:devsync/features/my_teams/presentation/screens/task_form_screen.
 import 'package:devsync/features/my_teams/presentation/screens/team_members_screen.dart';
 import 'package:devsync/features/my_teams/presentation/screens/team_settings_screen.dart';
 import 'package:devsync/features/my_teams/presentation/screens/team_workspace_screen.dart';
+import 'package:devsync/features/notifications/presentation/screens/notifications_screen.dart';
 import 'package:devsync/features/profile/presentation/cubit/profile_controller.dart';
 import 'package:devsync/features/profile/presentation/screens/basic_info_screen.dart';
 import 'package:devsync/features/profile/presentation/screens/behance/connect_behance_screen.dart';
@@ -374,6 +375,12 @@ class AppRouter {
       case AppRoutes.settings:
         return AppPageRoute(
           builder: (_) => const SettingsScreen(),
+          settings: settings,
+        );
+
+      case AppRoutes.notifications:
+        return AppPageRoute(
+          builder: (_) => const NotificationsScreen(),
           settings: settings,
         );
 
