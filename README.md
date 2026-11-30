@@ -1,108 +1,111 @@
-# DevSync
+# DevSync — AI-Powered Developer Collaboration & Team-Building Platform
 
-**Secure AI Project Collaborator**
-
-DevSync is a mobile platform that helps developers find collaborators and projects for open-source work. It uses AI to match users to projects based on their GitHub activity, declared skills, and experience level, then gives them the tools to form a team, assign roles, chat, and manage tasks in one place.
-
-> **Status:** Work in progress. This README is a temporary version and will be updated as the project develops.
+DevSync is a cross-platform Flutter application built for the **Digital Egypt Pioneers Initiative (DEPI)** graduation project. It helps developers, designers, and engineers discover real-world projects, match with complementary teammates using AI, manage sprint tasks, and collaborate in real time.
 
 ---
-
-## Table of Contents
-
-- [The Problem](#the-problem)
-- [Key Features](#key-features)
-- [Tech Stack](#tech-stack)
-- [Figma Design](#figma-design)
-- [Project Timeline](#project-timeline)
-- [Team](#team)
-- [Repository Structure](#repository-structure)
-- [Getting Started](#getting-started)
-- [Contributing](#contributing)
-
----
-
-## The Problem
-
-- Developers, especially students and juniors, struggle to find open-source projects that match their real skills.
-- Project owners struggle to find contributors with the right skill mix, and often miss critical roles in their team.
-- Existing platforms offer manual search and no explanation of why a project or person is a good fit.
 
 ## Key Features
 
-| Module | Features |
-|---|---|
-| **Authentication and Profile** | Sign in with Google or Email, GitHub/Behance links, GitHub data import |
-| **Discovery and AI Matching** | Project discovery, AI recommendations, explanation of every match, cross-skill match, skill gap analysis |
-| **Project Management** | Create projects with difficulty and type, task management |
-| **Project AI Assistance** | AI project setup, AI role generator, missing role alert |
-| **Collaboration** | Collaboration requests, team invites, shared links, push notifications (FCM) |
-| **Communication** | 1-1 chat, team chat, workspace, community |
-| **Release and Quality** | Free and Pro flavors, code obfuscation, Android App Bundle, runtime permissions |
-
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| **Client** | Flutter, layered architecture, BLoC/Cubit |
-| **Backend** | Firebase Auth, Firestore, Cloud Functions, Firebase Cloud Messaging |
-| **External APIs** | GitHub REST API |
-| **AI** | LLM-based matching and explanation with engineered prompts |
-| **Release** | Flavors (free, pro), Dart code obfuscation, Android App Bundle (AAB) |
-| **Tooling** | Git and GitHub, GitHub Projects, Figma |
-
-## Figma Design
-
-Explore the DevSync UI/UX design on Figma:
-
-[View DevSync Design on Figma](https://www.figma.com/design/fMmz0N4iY40mfPTPH7YUlf/Untitled?node-id=559-4&t=b6SETDnmdxaVmRiL-1)
-
-## Project Timeline
-
-| Phase | Deadline |
-|---|---|
-| Planning and Management, Literature Review, Requirements Gathering | 16 Oct 2026 |
-| System Analysis and Design | 6 Nov 2026 |
-| Implementation | 30 Nov 2026 |
-| Final Presentation, Testing and Reports | 4 Dec 2026 |
-
-## Team
-
-| Member | Role |
-|---|---|
-| **Mohraeel George** | Project Manager, Flutter Lead, architecture and release |
-| **Fatma Abdelfatah** | Firebase and backend |
-| **Alaa Salah** | AI and prompts |
-| **Malak Abdelhakim** | UI/UX design |
-| **Fatma Elsayed** | Notifications and Cloud Functions |
-| **Rana Hany** | Testing and QA |
-
-## Repository Structure
-
-```text
-DevSync/
-├── docs/            # Project documents, diagrams, UI/UX, presentation, references
-├── app/             # Flutter application
-└── assets/          # Logo, branding, screenshots
-```
-
-## Getting Started
-
-Setup instructions will be added once the project skeleton is ready.
-
-Prerequisites (planned):
-
-- Flutter SDK
-- Android Studio
-- A Firebase project (configuration files are not committed to this repository)
-
-## Contributing
-
-- `main` holds release-ready code and `develop` is the integration branch.
-- All work happens on `feature/<module>-<name>` branches.
-- No direct pushes to `main` or `develop`; every change goes through a pull request with at least one review.
-- Never commit secrets such as `google-services.json`, keystores, or API keys.
+- **AI Suite (n8n Cloud + Google Gemini `gemini-3.5-flash-lite`):**
+  1. **AI Project Planner** — Generates structured project blueprints (title, description, tags, tracks & seats) from a short idea, with 👍/👎 feedback logging.
+  2. **AI Project Matching Engine (Closed-Loop)** — Scores open projects against the user's profile and learns from their last 15 feedback ratings.
+  3. **AI Sprint Task Generator** — Creates prioritized, track-assigned Kanban tasks inside Team Workspaces.
+  4. **AI Application Pitch Writer** — Drafts tailored project applications highlighting relevant skills.
+  5. **AI Bio Enhancer** — Polishes developer profile bios in one tap.
+  6. **AI Unread Chat Summary** — Summarizes `10+` unread messages in Team Channels and Track Communities into key points & action items.
+  7. **AI Candidate Fit Analyzer** — Evaluates a developer's skills & profile against open project roles (`% Match`, best role, strengths & considerations) and drafts personalized invitations.
+- **Real-Time Collaboration:** Direct Messages, Team Channels, and Track Communities with Swipe-to-Reply, multiline input, image/file attachments (Cloudinary), `@mentions` / `@everyone`, and read receipts.
+- **Developer Profiles & Portfolios:** GitHub API live repository/commit analysis, Behance portfolio linking, PDF CV viewer, Country (with flags) & Native Language, and 5-factor Developer-to-Developer Compatibility breakdown.
+- **Push & In-App Notifications with Deep Linking:** Real-time Firestore feed, Android/iOS local heads-up notifications, and FCM v1 push via n8n that navigate directly to the exact chat, invitation, task board, or community.
+- **Free & Pro Subscription System:** Real-time Firestore plan tracking, daily AI quota enforcement (`5/day` Free vs Unlimited Pro), active project limits (`2` Free vs Unlimited Pro), `FREE`/`PRO` badges, Priority Discovery Boost, and interactive Plans & Billing + Demo Checkout.
+- **Liquid Glass UI:** Smooth Light & Dark theme interpolation, frosted-glass drawer, shimmer skeletons, and staggered entrance animations.
 
 ---
 
-_Graduation project, DEPI, 2026._
+## System Requirements
+
+- **Flutter SDK:** `>= 3.24.0` (Dart SDK `^3.13.2`)
+- **Android:** Android Studio + Android SDK 36 (Java 17)
+- **iOS (macOS only):** Xcode 15+ & CocoaPods
+- **Web:** Google Chrome
+- **External Accounts:** Firebase Project (Auth, Firestore, FCM), Cloudinary Account, n8n Cloud (or self-hosted n8n) + Google Gemini API Key
+
+---
+
+## Installation & Configuration
+
+### 1. Clone the Repository
+```bash
+git clone https://github.com/mohrageorge10/Dev-Sync.git
+cd Dev-Sync/app/devsync
+```
+
+### 2. Install Dependencies
+```bash
+flutter pub get
+```
+
+### 3. Configure Environment Variables (`.env`)
+Create a `.env` file in `app/devsync/.env` (excluded from Git):
+```env
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_UPLOAD_PRESET=your_unsigned_preset
+
+N8N_PUSH_WEBHOOK_URL=https://<your-n8n-host>/webhook/devsync-push
+N8N_PROJECT_PLANNER_URL=https://<your-n8n-host>/webhook/0e5ae392-07c5-466b-9bae-2912967de207
+N8N_AI_MATCH_URL=https://<your-n8n-host>/webhook/7938ffb2-c435-45fa-a25a-390e601e6f51
+N8N_WEBHOOK_SECRET=your_optional_shared_secret
+```
+> **Note:** `N8N_AI_ASSISTANT_URL` (`/webhook/devsync-ai-assistant`) is automatically derived from the configured n8n host.
+
+### 4. Import n8n All-in-One Workflow
+Import [`n8n/devsync_all_in_one_workflow.json`](app/devsync/n8n/devsync_all_in_one_workflow.json) into your n8n workspace:
+1. Replace `YOUR_GEMINI_API_KEY` in the 3 Gemini HTTP Request nodes.
+2. Attach your Firebase Service Account credential to `Send FCM v1 Push`.
+3. Click **Publish**.
+
+### 5. Firebase Setup
+Ensure `lib/firebase_options.dart` and `android/app/google-services.json` match your Firebase project with Email/Password Auth, Google Sign-In, Cloud Firestore, and Cloud Messaging enabled.
+
+---
+
+## Execution Guide
+
+```bash
+# Run on connected Android / iOS device
+flutter run
+
+# Run on Chrome (Web)
+flutter run -d chrome
+
+# Static analysis
+flutter analyze
+
+# Run automated unit & widget tests
+flutter test
+
+# Build Android Release APK
+flutter build apk --release
+```
+
+---
+
+## API & Webhook Documentation
+
+| Endpoint (`POST`) | Purpose | Key Input Fields |
+|---|---|---|
+| `/webhook/devsync-push` | FCM v1 Push Notifications | `tokens[]`, `title`, `body`, `data{type, targetId, ...}` |
+| `/webhook/7938ffb2-c435-45fa-a25a-390e601e6f51` | AI Project Matching | `profile`, `projects[]`, `recentFeedback[]` |
+| `/webhook/0e5ae392-07c5-466b-9bae-2912967de207` | AI Project Planner | `idea`, `ownerTrack` |
+| `/webhook/devsync-ai-assistant` | Unified AI Assistant (`tasks`, `pitch`, `bio`, `summary`, `candidate_fit`) | `mode`, mode-specific payload |
+
+Every AI call has a built-in **Smart Local Fallback** in `lib/core/services/ai/n8n_ai_service.dart` so features remain responsive even offline.
+
+---
+
+## Documentation Index
+
+- **[Technical Codebase Guide](app/devsync/docs/TECHNICAL_CODEBASE_GUIDE.md)** — Full architecture, ERD, Firestore schema, 12 feature modules & n8n API reference.
+- **[Test Plan & Bug Reports](app/devsync/docs/TEST_PLAN_AND_BUG_REPORTS.md)** — Functional/QA test matrix, automated tests & resolved issues log.
+- **[User Manual](app/devsync/docs/USER_MANUAL.md)** — Step-by-step end-user guide for developers and project owners.
+- **[All-in-One n8n Workflow](app/devsync/n8n/devsync_all_in_one_workflow.json)** — Portable JSON export of all 15 AI & Push nodes.

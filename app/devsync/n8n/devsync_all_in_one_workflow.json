@@ -1,0 +1,419 @@
+{
+  "name": "DevSync All-in-One (AI Suite + FCM Push)",
+  "nodes": [
+    {
+      "id": "0abfbcc8-ce2f-4a0b-9b7e-60b7f5c383e4",
+      "name": "DevSync Push Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "devsync-push",
+        "options": {}
+      },
+      "webhookId": "05389446-01a0-4071-a69b-31ff1117f69a"
+    },
+    {
+      "id": "3a2071c1-14a3-48e4-b313-16ca7c641e9a",
+      "name": "Split Device Tokens",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "fieldToSplitOut": "body.tokens",
+        "options": {}
+      }
+    },
+    {
+      "id": "db4cd225-2764-4bce-89b7-5daad7518cd5",
+      "name": "Send FCM v1 Push",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        496,
+        0
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://fcm.googleapis.com/v1/projects/dev-sync-ad8c2/messages:send",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"message\": {\n    \"token\": {{ JSON.stringify($json['body.tokens'] || $json.tokens || '') }},\n    \"notification\": {\n      \"title\": {{ JSON.stringify($('DevSync Push Webhook').item.json.body.title || 'DevSync') }},\n      \"body\": {{ JSON.stringify($('DevSync Push Webhook').item.json.body.body || '') }}\n    },\n    \"android\": {\n      \"priority\": \"HIGH\",\n      \"notification\": {\n        \"channel_id\": \"devsync_notifications\",\n        \"sound\": \"default\"\n      }\n    },\n    \"apns\": {\n      \"payload\": {\n        \"aps\": {\n          \"sound\": \"default\"\n        }\n      }\n    },\n    \"data\": {\n      \"type\": {{ JSON.stringify($('DevSync Push Webhook').item.json.body.type || '') }},\n      \"targetRoute\": {{ JSON.stringify($('DevSync Push Webhook').item.json.body.targetRoute || '/notifications') }},\n      \"targetId\": {{ JSON.stringify($('DevSync Push Webhook').item.json.body.targetId || '') }}\n    }\n  }\n}",
+        "options": {}
+      },
+      "credentials": {
+        "googleApi": {
+          "id": "REPLACE_WITH_YOUR_CREDENTIAL_ID",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "id": "ab705331-3749-47ae-b5bf-098b453383c6",
+      "name": "Match Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        256
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "7938ffb2-c435-45fa-a25a-390e601e6f51",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "7938ffb2-c435-45fa-a25a-390e601e6f51"
+    },
+    {
+      "id": "897e4172-dea8-4e57-94c4-758774b07e88",
+      "name": "Score Matches (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        256
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "YOUR_GEMINI_API_KEY"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": {{ JSON.stringify('You are the DevSync AI Career & Team Matching Engine. Evaluate this developer profile (including recentFeedback if present): ' + JSON.stringify($json.body.developer) + ' against these open projects: ' + JSON.stringify($json.body.projects) + '. IMPORTANT: Respect developer.recentFeedback — demote projects or styles marked helpful=false and adapt to their comments/reasons; boost styles marked helpful=true. Return ONLY valid JSON with key \"matches\" containing an array sorted by score descending. Each item MUST include: projectId (string), score (int 0-100), matchedTrack (string), sprintLabel (short status string), matchedSkills (string[]), missingSkills (string[]), complementarySkills (bonus skills the developer has that help this project, string[]), explanation (2-3 concrete personalized sentences explaining WHY this project fits their track, level, and career growth), learnPoints (3 concise strings of what they will build/learn), skillDetails (array of { skill, note, level }), highlights (2-3 objects of { title, subtitle } for mentorship & growth highlights), learningTips (array for each missing skill of { skill, tip, whyItMatters, whatToLearn, firstStep }).') }}\n    }]\n  }],\n  \"generationConfig\": {\n    \"responseMimeType\": \"application/json\"\n  }\n}",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "81ee0433-ca28-46d0-b6f1-f67ec9bb884a",
+      "name": "Parse Matches JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        256
+      ],
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.candidates?.[0]?.content?.parts?.[0]?.text || '{\"matches\":[]}';\nconst cleaned = raw.replace(/```json|```/g, '').trim();\nreturn [{ json: JSON.parse(cleaned) }];"
+      }
+    },
+    {
+      "id": "5157bc85-d465-4fe0-aa15-9c3bd805d262",
+      "name": "Respond to App",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        752,
+        256
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "6b05ed08-a012-4535-a0a3-732630532264",
+      "name": "Planner Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        512
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "0e5ae392-07c5-466b-9bae-2912967de207",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "0e5ae392-07c5-466b-9bae-2912967de207"
+    },
+    {
+      "id": "9e93afaf-6783-44df-962f-7072f52a5f17",
+      "name": "Generate Blueprint (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        512
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "YOUR_GEMINI_API_KEY"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": {{ JSON.stringify('You are a software architect for DevSync. Given this project idea: \"' + ($json.body.idea || '') + '\" by a ' + ($json.body.ownerTrackLabel || 'developer') + ', return ONLY valid JSON with keys: title (invent a creative, catchy 2-4 word product name like \"TaskFlow Mobile\", NEVER copy the user prompt verbatim, <= 50 chars), description (polished product pitch <= 260 chars), purpose (\"learning\" or \"realWorld\"), difficulty (\"beginner\"|\"intermediate\"|\"advanced\"), estimatedDays (int 21..120), tracks (array of 2-3 objects with id in [\"mobile\",\"web\",\"backend\",\"uiux\",\"ai\",\"data\",\"devops\",\"qa\"], people int 1..2, skills array of 3-4 strings), starterTasks (array of 4 short milestone strings).') }}\n    }]\n  }],\n  \"generationConfig\": {\n    \"responseMimeType\": \"application/json\"\n  }\n}",
+        "options": {}
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "41e75cfc-7694-412d-8288-b78fc0c159b0",
+      "name": "Parse Plan JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        512
+      ],
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.candidates?.[0]?.content?.parts?.[0]?.text || '{}';\nconst cleaned = raw.replace(/```json|```/g, '').trim();\nreturn [{ json: JSON.parse(cleaned) }];"
+      }
+    },
+    {
+      "id": "ce818780-25eb-4077-b08c-0e4804391c7b",
+      "name": "Respond to App1",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        752,
+        512
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "a647757a-ce8a-40e4-8fcb-fc4d0278955a",
+      "name": "AI Assistant Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -16,
+        768
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "options": {},
+        "path": "devsync-ai-assistant",
+        "responseMode": "responseNode"
+      },
+      "webhookId": "0f0406b6-cdba-4399-84d9-07c24a015388"
+    },
+    {
+      "id": "7524f018-371c-45de-9d15-0c5e1c5794c0",
+      "name": "AI Assistant (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        768
+      ],
+      "parameters": {
+        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": {{ JSON.stringify($json.body.mode === 'tasks' ? ('You are a senior engineering manager for DevSync. Create 5 actionable sprint tasks for project \"' + ($json.body.teamName || '') + '\" (' + ($json.body.projectDescription || '') + ') with team tracks: ' + JSON.stringify($json.body.tracks || []) + '. Return ONLY valid JSON: { \"tasks\": [{ \"title\": string (<=60 chars), \"description\": string (<=180 chars), \"priority\": \"high\"|\"medium\"|\"low\", \"track\": string, \"criteria\": string[] (2-3 short acceptance criteria) }] }.') : $json.body.mode === 'pitch' ? ('You are a career coach for DevSync. Write a concise, natural, enthusiastic 2-3 sentence join-request pitch (<=260 chars) from developer ' + JSON.stringify($json.body.developer || {}) + ' applying to project ' + JSON.stringify($json.body.project || {}) + '. Return ONLY valid JSON: { \"pitch\": string }.') : $json.body.mode === 'summary' ? ('You are a helpful DevSync chat assistant. Summarize these unread messages from \"' + ($json.body.roomName || 'Chat') + '\": ' + JSON.stringify($json.body.messages || []) + '. Reply in the SAME language as the messages (Arabic or English). Return ONLY valid JSON: { \"summary\": string (2 concise sentences), \"keyPoints\": string[] (3-4 bullet takeaways), \"actionItems\": string[] (0-3 concrete follow-ups or decisions) }.') : $json.body.mode === 'candidate_fit' ? ('You are a technical hiring advisor for DevSync. Analyze how well candidate ' + JSON.stringify($json.body.developer || {}) + ' fits project ' + JSON.stringify($json.body.project || {}) + '. Return ONLY valid JSON: { \"score\": int (0-100), \"recommendedRole\": string (exact best role/track in this project), \"summary\": string (2 concrete sentences explaining fit percentage and where they add the most value), \"strengths\": string[] (2-3 short strengths), \"considerations\": string[] (0-2 gaps or onboarding notes) }.') : ('You are a tech recruiter helping a developer polish their DevSync profile bio. Rewrite a crisp, authentic, first-person bio (<=260 chars) using: ' + JSON.stringify($json.body.profile || {}) + '. Return ONLY valid JSON: { \"bio\": string }.')) }}\n    }]\n  }],\n  \"generationConfig\": {\n    \"responseMimeType\": \"application/json\"\n  }\n}",
+        "method": "POST",
+        "options": {},
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "YOUR_GEMINI_API_KEY"
+            }
+          ]
+        },
+        "sendBody": true,
+        "sendQuery": true,
+        "specifyBody": "json",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent"
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    },
+    {
+      "id": "34d1190d-ae59-43c6-9ea5-27eae2ae446d",
+      "name": "Parse Assistant JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        512,
+        768
+      ],
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.candidates?.[0]?.content?.parts?.[0]?.text || '{}';\nconst cleaned = raw.replace(/```json|```/g, '').trim();\nreturn [{ json: JSON.parse(cleaned) }];"
+      }
+    },
+    {
+      "id": "2e2dca8e-f548-48fe-b8ef-89d071683b6b",
+      "name": "Respond Assistant",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        752,
+        768
+      ],
+      "parameters": {
+        "options": {},
+        "respondWith": "json",
+        "responseBody": "={{ $json }}"
+      }
+    }
+  ],
+  "connections": {
+    "DevSync Push Webhook": {
+      "main": [
+        [
+          {
+            "node": "Split Device Tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Device Tokens": {
+      "main": [
+        [
+          {
+            "node": "Send FCM v1 Push",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Webhook": {
+      "main": [
+        [
+          {
+            "node": "Score Matches (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Score Matches (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Parse Matches JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Matches JSON": {
+      "main": [
+        [
+          {
+            "node": "Respond to App",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Planner Webhook": {
+      "main": [
+        [
+          {
+            "node": "Generate Blueprint (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Blueprint (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Parse Plan JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Plan JSON": {
+      "main": [
+        [
+          {
+            "node": "Respond to App1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Assistant Webhook": {
+      "main": [
+        [
+          {
+            "node": "AI Assistant (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Assistant (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Parse Assistant JSON",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parse Assistant JSON": {
+      "main": [
+        [
+          {
+            "node": "Respond Assistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
+  },
+  "pinData": {},
+  "meta": {}
+}
