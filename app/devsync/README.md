@@ -1,3 +1,11 @@
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/images/dark_logo.png" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/images/light_logo.png" />
+    <img src="assets/images/light_logo.png" alt="DevSync Logo" width="220" />
+  </picture>
+</p>
+
 # DevSync — AI-Powered Developer Collaboration & Team-Building Platform
 
 DevSync is a cross-platform Flutter application built for the **Digital Egypt Pioneers Initiative (DEPI)** graduation project. It helps developers, designers, and engineers discover real-world projects, match with complementary teammates using AI, manage sprint tasks, and collaborate in real time.
