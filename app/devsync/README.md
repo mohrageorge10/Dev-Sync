@@ -1,8 +1,8 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/images/dark_logo.png" />
-    <source media="(prefers-color-scheme: light)" srcset="assets/images/light_logo.png" />
-    <img src="assets/images/light_logo.png" alt="DevSync Logo" width="130" />
+    <source media="(prefers-color-scheme: dark)" srcset="assets/images/light_logo.png" />
+    <source media="(prefers-color-scheme: light)" srcset="assets/images/dark_logo.png" />
+    <img src="assets/images/dark_logo.png" alt="DevSync Logo" width="130" />
   </picture>
 </p>
 
