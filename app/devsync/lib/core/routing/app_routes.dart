@@ -61,4 +61,5 @@ class AppRoutes {
   static const String trackCommunities = '/communities';
   static const String saved = '/saved';
   static const String settings = '/settings';
+  static const String notifications = '/notifications';
 }

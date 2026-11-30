@@ -7,14 +7,23 @@ class EndPoint {
 }
 
 class ApiKey {
-  /// Throws a clear error if the key is missing instead of silently
-  /// sending a fake value. Read lazily, so `dotenv.load` must run first.
+  // Throws if key is missing in .env.
   static String get githubKey => _requireEnv('GITHUB_API_KEY');
 
-  /// Web client ID (OAuth 2.0, type "Web application") from Google Cloud /
-  /// Firebase console. Required by Google Sign-In v7 on Android.
-  static String get googleServerClientId =>
-      _requireEnv('GOOGLE_SERVER_CLIENT_ID');
+  // Web OAuth client ID required by Google Sign-In v7 on Android.
+  static String get googleServerClientId {
+    final envValue = dotenv.env['GOOGLE_SERVER_CLIENT_ID']?.trim();
+    if (envValue != null && envValue.isNotEmpty) return envValue;
+    return '103839540112-kptlug4sgvqdck1vuggk78mtslmhskj1.apps.googleusercontent.com';
+  }
+
+  // Optional n8n webhook URL for background FCM push notifications.
+  static String get n8nPushWebhookUrl =>
+      dotenv.env['N8N_PUSH_WEBHOOK_URL']?.trim() ?? '';
+
+  // Optional shared secret header sent to the n8n push webhook.
+  static String get n8nWebhookSecret =>
+      dotenv.env['N8N_WEBHOOK_SECRET']?.trim() ?? '';
 
   static String _requireEnv(String name) {
     final value = dotenv.env[name];

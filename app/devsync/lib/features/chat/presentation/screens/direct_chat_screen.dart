@@ -1,4 +1,5 @@
 import 'package:devsync/core/animations/app_page_route.dart';
+import 'package:devsync/core/animations/app_shimmer.dart';
 import 'package:devsync/core/di/service_locator.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
@@ -214,7 +215,7 @@ class _DirectChatScreenState extends State<DirectChatScreen> {
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting &&
                     !snapshot.hasData) {
-                  return const Center(child: CircularProgressIndicator());
+                  return const ChatMessagesShimmer();
                 }
                 final messages = snapshot.data ?? const [];
                 if (messages.isEmpty) {

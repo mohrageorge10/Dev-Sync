@@ -152,10 +152,20 @@ class AuthRepository {
   }) async {
     try {
       final email = user.email ?? '';
-      final existing = await _firestore.getDocument(
-        collectionPath: FirebaseConstants.usersCollection,
-        docId: user.uid,
-      );
+      Map<String, dynamic>? existing;
+      try {
+        existing = await _firestore.getDocument(
+          collectionPath: FirebaseConstants.usersCollection,
+          docId: user.uid,
+        );
+      } catch (_) {
+        // Retry once after a brief delay for transient desktop/mobile Firestore reconnects.
+        await Future.delayed(const Duration(milliseconds: 450));
+        existing = await _firestore.getDocument(
+          collectionPath: FirebaseConstants.usersCollection,
+          docId: user.uid,
+        );
+      }
       if (existing != null) {
         return UserModel.fromJson(existing, email: email);
       }
@@ -177,6 +187,15 @@ class AuthRepository {
       rethrow;
     } catch (e) {
       debugPrint('AuthRepository: profile load/save failed: $e');
+      // If Firebase Auth succeeded and this is a login (no new registration), don't block login on transient Firestore issues.
+      if (name == null && username == null) {
+        return UserModel(
+          uid: user.uid,
+          name: user.displayName ?? '',
+          email: user.email ?? '',
+          photoUrl: user.photoURL,
+        );
+      }
       throw const AuthException(_profileMessage);
     }
   }

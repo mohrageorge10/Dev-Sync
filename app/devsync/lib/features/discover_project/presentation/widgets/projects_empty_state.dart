@@ -1,5 +1,4 @@
 import 'package:devsync/core/shared/buttons/app_primary_button.dart';
-import 'package:devsync/core/shared/buttons/app_secondary_button.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:flutter/material.dart';
@@ -67,19 +66,10 @@ class ProjectsEmptyState extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: AppPrimaryButton(
-              buttonText: 'Browse all $entityName',
-              leadingIcon: Icons.explore_outlined,
-              isDisabled: false,
-              onPressed: onBrowseAll ?? () {},
-            ),
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: AppSecondaryButton(
               buttonText: 'Clear filters',
               leadingIcon: Icons.restart_alt,
-              onPressed: onClearFilters ?? () {},
+              isDisabled: false,
+              onPressed: onClearFilters ?? onBrowseAll ?? () {},
             ),
           ),
         ],

@@ -84,7 +84,7 @@ class _HomeView extends StatelessWidget {
                       a.showBoost != b.showBoost ||
                       a.profileStrength != b.profileStrength,
                   builder: (context, state) {
-                    if (!state.showBoost || state.profileStrength >= 1.0) {
+                    if (!state.showBoost || state.profileStrength >= 0.70) {
                       return const SizedBox.shrink();
                     }
                     return BoostMatchesCard(

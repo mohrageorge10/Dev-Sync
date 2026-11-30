@@ -28,7 +28,7 @@ class ProfileTipCubit extends Cubit<ProfileTipState> {
       }
       final percent = info.calibration;
       emit(ProfileTipState(
-        visible: percent != null && percent < 100 && !info.dismissed,
+        visible: percent != null && percent < 70 && !info.dismissed,
         percent: percent,
       ));
     } catch (_) {

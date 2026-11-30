@@ -207,3 +207,125 @@ class DeveloperCardShimmer extends StatelessWidget {
     );
   }
 }
+
+// Shimmer skeleton matching a list of chat threads in MessagesInboxScreen.
+class ChatListShimmer extends StatelessWidget {
+  const ChatListShimmer({super.key, this.itemCount = 6});
+
+  final int itemCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    const nameWidths = [130.0, 160.0, 115.0, 145.0, 125.0, 150.0];
+    const previewWidths = [210.0, 175.0, 230.0, 160.0, 195.0, 180.0];
+
+    return AppShimmer(
+      child: ListView.separated(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        itemCount: itemCount,
+        separatorBuilder: (_, _) => const SizedBox(height: 10),
+        itemBuilder: (_, index) {
+          final nameW = nameWidths[index % nameWidths.length];
+          final previewW = previewWidths[index % previewWidths.length];
+          return Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: c.backgroundPrimary,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: c.border),
+            ),
+            child: Row(
+              children: [
+                const AppShimmerBox(width: 44, height: 44, isCircle: true),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          AppShimmerBox(width: nameW, height: 14, radius: 6),
+                          const AppShimmerBox(width: 28, height: 11, radius: 5),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      AppShimmerBox(width: previewW, height: 12, radius: 6),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+// Shimmer skeleton matching alternating chat bubbles inside a chat room.
+class ChatMessagesShimmer extends StatelessWidget {
+  const ChatMessagesShimmer({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    const items = [
+      (isMe: false, width: 210.0, height: 54.0),
+      (isMe: true, width: 175.0, height: 46.0),
+      (isMe: false, width: 240.0, height: 68.0),
+      (isMe: true, width: 195.0, height: 52.0),
+      (isMe: false, width: 155.0, height: 44.0),
+      (isMe: true, width: 225.0, height: 60.0),
+    ];
+
+    return AppShimmer(
+      child: ListView.separated(
+        physics: const NeverScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(14, 18, 14, 18),
+        itemCount: items.length,
+        separatorBuilder: (_, _) => const SizedBox(height: 12),
+        itemBuilder: (_, i) {
+          final item = items[i];
+          return Align(
+            alignment: item.isMe ? Alignment.centerRight : Alignment.centerLeft,
+            child: Container(
+              width: item.width,
+              height: item.height,
+              decoration: BoxDecoration(
+                color: c.backgroundPrimary,
+                borderRadius: BorderRadius.only(
+                  topLeft: const Radius.circular(16),
+                  topRight: const Radius.circular(16),
+                  bottomLeft: Radius.circular(item.isMe ? 16 : 4),
+                  bottomRight: Radius.circular(item.isMe ? 4 : 16),
+                ),
+                border: Border.all(color: c.border),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+// Shimmer skeleton list for project/team/match screens.
+class ProjectListShimmer extends StatelessWidget {
+  const ProjectListShimmer({super.key, this.itemCount = 3});
+
+  final int itemCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(16),
+      itemCount: itemCount,
+      separatorBuilder: (_, _) => const SizedBox(height: 12),
+      itemBuilder: (_, _) => const ProjectCardShimmer(),
+    );
+  }
+}

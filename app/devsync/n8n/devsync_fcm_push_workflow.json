@@ -1,0 +1,73 @@
+{
+  "name": "DevSync FCM Push Notifications",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "devsync-push",
+        "options": {}
+      },
+      "id": "webhook-trigger",
+      "name": "DevSync Push Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 300],
+      "webhookId": "devsync-fcm-push"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "body.tokens",
+        "options": {}
+      },
+      "id": "split-tokens",
+      "name": "Split Device Tokens",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://fcm.googleapis.com/v1/projects/dev-sync-ad8c2/messages:send",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"message\": {\n    \"token\": {{ JSON.stringify($json['body.tokens'] || $json.tokens || '') }},\n    \"notification\": {\n      \"title\": {{ JSON.stringify($('DevSync Push Webhook').item.json.body.title || 'DevSync') }},\n      \"body\": {{ JSON.stringify($('DevSync Push Webhook').item.json.body.body || '') }}\n    },\n    \"android\": {\n      \"priority\": \"HIGH\",\n      \"notification\": {\n        \"channel_id\": \"devsync_notifications\",\n        \"sound\": \"default\"\n      }\n    },\n    \"apns\": {\n      \"payload\": {\n        \"aps\": {\n          \"sound\": \"default\"\n        }\n      }\n    },\n    \"data\": {\n      \"type\": {{ JSON.stringify($('DevSync Push Webhook').item.json.body.type || '') }},\n      \"targetRoute\": {{ JSON.stringify($('DevSync Push Webhook').item.json.body.targetRoute || '/notifications') }},\n      \"targetId\": {{ JSON.stringify($('DevSync Push Webhook').item.json.body.targetId || '') }}\n    }\n  }\n}",
+        "options": {}
+      },
+      "id": "send-fcm-v1",
+      "name": "Send FCM v1 Push",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [740, 300]
+    }
+  ],
+  "connections": {
+    "DevSync Push Webhook": {
+      "main": [
+        [
+          {
+            "node": "Split Device Tokens",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split Device Tokens": {
+      "main": [
+        [
+          {
+            "node": "Send FCM v1 Push",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

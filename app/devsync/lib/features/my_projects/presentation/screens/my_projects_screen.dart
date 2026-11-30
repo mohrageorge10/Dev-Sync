@@ -1,4 +1,5 @@
 import 'package:devsync/core/animations/app_page_route.dart';
+import 'package:devsync/core/animations/app_shimmer.dart';
 import 'package:devsync/core/di/service_locator.dart';
 import 'package:devsync/core/routing/app_router.dart';
 import 'package:devsync/core/routing/app_routes.dart';
@@ -110,7 +111,7 @@ class MyProjectsScreen extends StatelessWidget {
           },
           builder: (context, state) {
             if (state is MyProjectsLoading || state is MyProjectsInitial) {
-              return const Center(child: CircularProgressIndicator());
+              return const ProjectListShimmer();
             }
             if (state is MyProjectsError) {
               return Center(

@@ -1,9 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:devsync/core/di/service_locator.dart';
+import 'package:devsync/core/routing/app_routes.dart';
 import 'package:devsync/core/services/firebase/firebase_auth_service.dart';
 import 'package:devsync/core/services/firebase/firebase_constants.dart';
 import 'package:devsync/core/services/firebase/firestore_service.dart';
 import 'package:devsync/features/discover_project/data/model/developer_model.dart'
     as discover;
+import 'package:devsync/features/notifications/data/models/app_notification.dart';
+import 'package:devsync/features/notifications/data/repositories/notifications_repository.dart';
 
 import '../models/applicant_model.dart';
 import '../models/developer_model.dart';
@@ -504,6 +508,28 @@ class MyProjectsRepo {
           },
           merge: true,
         );
+        if (ServiceLocator.isRegistered<NotificationsRepository>()) {
+          try {
+            final projDoc = await fs.getDocument(
+              collectionPath: FirebaseConstants.projectsCollection,
+              docId: invitation.projectId,
+            );
+            final ownerId =
+                (projDoc?[FirebaseConstants.fieldOwnerId] ?? '').toString();
+            if (ownerId.isNotEmpty) {
+              await ServiceLocator.get<NotificationsRepository>()
+                  .sendNotification(
+                    recipientId: ownerId,
+                    type: AppNotificationType.requestAccepted,
+                    title: 'Invitation Accepted • ${invitation.projectName}',
+                    body: '$name joined ${invitation.projectName} as ${invitation.role}.',
+                    senderName: name,
+                    targetRoute: AppRoutes.myTeams,
+                    targetId: invitation.projectId,
+                  );
+            }
+          } catch (_) {}
+        }
       }
     } catch (_) {}
   }
@@ -576,6 +602,28 @@ class MyProjectsRepo {
             merge: true,
           );
         } catch (_) {}
+        if (memberUid.isNotEmpty &&
+            ServiceLocator.isRegistered<NotificationsRepository>()) {
+          var projectName = 'Project';
+          try {
+            final projDoc = await fs.getDocument(
+              collectionPath: FirebaseConstants.projectsCollection,
+              docId: applicant.projectId,
+            );
+            final raw = (projDoc?[FirebaseConstants.fieldTitle] ?? '')
+                .toString()
+                .trim();
+            if (raw.isNotEmpty) projectName = raw;
+          } catch (_) {}
+          await ServiceLocator.get<NotificationsRepository>().sendNotification(
+            recipientId: memberUid,
+            type: AppNotificationType.requestAccepted,
+            title: 'Request Accepted • $projectName',
+            body: 'You were accepted to join $projectName as ${applicant.position}!',
+            targetRoute: AppRoutes.myTeams,
+            targetId: applicant.projectId,
+          );
+        }
       }
     } catch (_) {}
   }

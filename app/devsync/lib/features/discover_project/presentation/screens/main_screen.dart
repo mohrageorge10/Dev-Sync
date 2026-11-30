@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:devsync/core/di/service_locator.dart';
 import 'package:devsync/core/routing/app_routes.dart';
 import 'package:devsync/core/services/firebase/presence_service.dart';
+import 'package:devsync/core/services/firebase/push_notifications_service.dart';
 import 'package:devsync/core/shared/nav_bar/app_bottom_nav_bar.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/features/discover_project/presentation/cubit/discover/discover_cubit.dart';
@@ -35,6 +36,9 @@ class _MainScreenState extends State<MainScreen> {
     super.initState();
     if (ServiceLocator.isRegistered<PresenceService>()) {
       ServiceLocator.get<PresenceService>().start();
+    }
+    if (ServiceLocator.isRegistered<PushNotificationsService>()) {
+      ServiceLocator.get<PushNotificationsService>().start();
     }
     if (ServiceLocator.isRegistered<DiscoverCubit>()) {
       ServiceLocator.get<DiscoverCubit>().loadData();

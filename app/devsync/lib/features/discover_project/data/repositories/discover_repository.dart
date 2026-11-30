@@ -1,3 +1,5 @@
+import 'package:devsync/core/di/service_locator.dart';
+import 'package:devsync/core/routing/app_routes.dart';
 import 'package:devsync/core/services/firebase/firebase_auth_service.dart';
 import 'package:devsync/core/services/firebase/firebase_constants.dart';
 import 'package:devsync/core/services/firebase/firestore_service.dart';
@@ -7,6 +9,8 @@ import 'package:devsync/features/create_project/data/model/track_catalog.dart';
 import 'package:devsync/features/discover_project/data/model/developer_model.dart';
 import 'package:devsync/features/discover_project/data/model/portfolio_data.dart';
 import 'package:devsync/features/discover_project/data/model/project_model.dart';
+import 'package:devsync/features/notifications/data/models/app_notification.dart';
+import 'package:devsync/features/notifications/data/repositories/notifications_repository.dart';
 import 'package:flutter/material.dart';
 
 // Unified repository for discovering projects, developers, bookmarks, applications, and invites.
@@ -629,6 +633,21 @@ class DiscoverRepository {
           FirebaseConstants.fieldCreatedAt: _firestore.serverTimestamp,
         },
       );
+
+      if (ownerId.isNotEmpty &&
+          ServiceLocator.isRegistered<NotificationsRepository>()) {
+        final applicantName =
+            (snapshot[FirebaseConstants.fieldName] ?? 'A developer').toString();
+        await ServiceLocator.get<NotificationsRepository>().sendNotification(
+          recipientId: ownerId,
+          type: AppNotificationType.joinRequest,
+          title: 'New Join Request',
+          body: '$applicantName applied to join "$resolvedTitle".',
+          senderName: applicantName,
+          targetRoute: AppRoutes.myProjects,
+          targetId: projectId,
+        );
+      }
     } catch (_) {}
   }
 
@@ -673,6 +692,17 @@ class DiscoverRepository {
           FirebaseConstants.fieldCreatedAt: _firestore.serverTimestamp,
         },
       );
+
+      if (ServiceLocator.isRegistered<NotificationsRepository>()) {
+        await ServiceLocator.get<NotificationsRepository>().sendNotification(
+          recipientId: developer.id,
+          type: AppNotificationType.invitation,
+          title: 'Project Invitation',
+          body: 'You were invited to join "${project.title}".',
+          targetRoute: AppRoutes.myProjects,
+          targetId: project.id,
+        );
+      }
     } catch (_) {}
   }
 }

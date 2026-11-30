@@ -4,6 +4,7 @@ import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/features/chat/data/models/chat_message.dart';
 import 'package:devsync/features/chat/presentation/screens/chat_attachment_viewer_screen.dart';
+import 'package:devsync/features/chat/presentation/widgets/swipe_to_reply.dart';
 import 'package:devsync/features/profile/presentation/screens/cv_viewer_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -278,13 +279,16 @@ class ChatMessageBubble extends StatelessWidget {
     final showAvatarColumn = !isMe && showSenderHeader;
     final accent = _senderColor(message.senderId);
 
-    return Padding(
-      padding: EdgeInsets.only(
-        top: isFirstInGroup ? 8 : 2,
-        bottom: 2,
-        left: isMe ? 48 : 0,
-        right: isMe ? 0 : 48,
-      ),
+    return SwipeToReply(
+      enabled: onReply != null && !message.isDeleted,
+      onReply: onReply,
+      child: Padding(
+        padding: EdgeInsets.only(
+          top: isFirstInGroup ? 8 : 2,
+          bottom: 2,
+          left: isMe ? 48 : 0,
+          right: isMe ? 0 : 48,
+        ),
       child: Row(
         mainAxisAlignment:
             isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
@@ -400,34 +404,53 @@ class ChatMessageBubble extends StatelessWidget {
                         Container(
                           width: double.infinity,
                           margin: const EdgeInsets.only(bottom: 6),
-                          padding: const EdgeInsets.fromLTRB(9, 6, 9, 6),
+                          clipBehavior: Clip.antiAlias,
                           decoration: BoxDecoration(
                             color: c.surface.withValues(alpha: 0.85),
                             borderRadius: BorderRadius.circular(10),
-                            border: Border(
-                              left: BorderSide(color: c.primary, width: 3),
-                            ),
                           ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                message.replyToSender,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppStyles.body11Bold(
-                                  context,
-                                  color: c.primary,
+                          child: IntrinsicHeight(
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                Container(width: 3, color: c.primary),
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.fromLTRB(
+                                      9,
+                                      6,
+                                      9,
+                                      6,
+                                    ),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Text(
+                                          message.replyToSender,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppStyles.body11Bold(
+                                            context,
+                                            color: c.primary,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 1),
+                                        Text(
+                                          message.replyToText,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: AppStyles.body12Secondary(
+                                            context,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
                                 ),
-                              ),
-                              const SizedBox(height: 1),
-                              Text(
-                                message.replyToText,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: AppStyles.body12Secondary(context),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
                         ),
                       ],
@@ -548,6 +571,7 @@ class ChatMessageBubble extends StatelessWidget {
             ),
           ),
         ],
+      ),
       ),
     );
   }
