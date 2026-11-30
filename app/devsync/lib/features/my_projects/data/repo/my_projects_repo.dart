@@ -144,8 +144,8 @@ class MyProjectsRepo {
         );
         final valid = <InvitationModel>[];
         for (final d in docs) {
-          final inv = _invitationFromDoc(d);
-          if (await _projectExists(fs, inv.projectId)) valid.add(inv);
+          final inv = await _hydrateInvitation(fs, d);
+          if (inv != null) valid.add(inv);
         }
         return valid;
       } catch (_) {}
@@ -315,15 +315,8 @@ class MyProjectsRepo {
         .asyncMap((docs) async {
           final valid = <InvitationModel>[];
           for (final d in docs) {
-            final inv = _invitationFromDoc(d);
-            if (inv.projectId.isNotEmpty) {
-              final exists = await fs.getDocument(
-                collectionPath: FirebaseConstants.projectsCollection,
-                docId: inv.projectId,
-              );
-              if (exists == null) continue;
-            }
-            valid.add(inv);
+            final inv = await _hydrateInvitation(fs, d);
+            if (inv != null) valid.add(inv);
           }
           return valid;
         });
@@ -947,7 +940,59 @@ class MyProjectsRepo {
     );
   }
 
-  InvitationModel _invitationFromDoc(Map<String, dynamic> d) {
+  // Enrich an invitation doc with live project details & real inviter profile.
+  Future<InvitationModel?> _hydrateInvitation(
+    FirestoreService fs,
+    Map<String, dynamic> d,
+  ) async {
+    final projectId = (d[FirebaseConstants.fieldProjectId] ?? '').toString();
+    Map<String, dynamic>? projDoc;
+    if (projectId.isNotEmpty) {
+      projDoc = await fs.getDocument(
+        collectionPath: FirebaseConstants.projectsCollection,
+        docId: projectId,
+      );
+      if (projDoc == null) return null;
+    }
+
+    final ownerId =
+        (d[FirebaseConstants.fieldOwnerId] ??
+                projDoc?[FirebaseConstants.fieldOwnerId] ??
+                '')
+            .toString()
+            .trim();
+    final ownerSnap = projDoc?[FirebaseConstants.fieldOwnerSnapshot];
+    var ownerName = (d['ownerName'] ?? '').toString().trim();
+    var ownerPhoto = '';
+    var ownerRole = 'Project Lead';
+
+    if (ownerSnap is Map) {
+      if (ownerName.isEmpty || ownerName == 'Project Owner') {
+        ownerName = (ownerSnap[FirebaseConstants.fieldName] ?? '').toString().trim();
+      }
+      ownerPhoto = (ownerSnap[FirebaseConstants.fieldPhotoUrl] ?? '').toString().trim();
+      final snapTrack = (ownerSnap[FirebaseConstants.fieldTrack] ?? '').toString().trim();
+      if (snapTrack.isNotEmpty) ownerRole = '$snapTrack Lead';
+    }
+
+    if (ownerId.isNotEmpty &&
+        (ownerName.isEmpty || ownerName == 'Project Owner' || ownerPhoto.isEmpty)) {
+      try {
+        final userDoc = await fs.getDocument(
+          collectionPath: FirebaseConstants.usersCollection,
+          docId: ownerId,
+        );
+        if (userDoc != null) {
+          final realName = (userDoc[FirebaseConstants.fieldName] ?? '').toString().trim();
+          if (realName.isNotEmpty) ownerName = realName;
+          final realPhoto = (userDoc[FirebaseConstants.fieldPhotoUrl] ?? '').toString().trim();
+          if (realPhoto.isNotEmpty) ownerPhoto = realPhoto;
+          final realTrack = (userDoc[FirebaseConstants.fieldTrack] ?? '').toString().trim();
+          if (realTrack.isNotEmpty) ownerRole = '$realTrack Lead';
+        }
+      } catch (_) {}
+    }
+
     final rawStatus = (d[FirebaseConstants.fieldStatus] ?? 'pending')
         .toString()
         .toLowerCase();
@@ -956,23 +1001,54 @@ class MyProjectsRepo {
       'declined' => InvitationStatus.declined,
       _ => InvitationStatus.pending,
     };
+
+    final rawStack = projDoc?[FirebaseConstants.fieldTechStack];
+    final skills = <String>[
+      if (rawStack is Iterable)
+        for (final s in rawStack)
+          if (s.toString().trim().isNotEmpty) s.toString().trim(),
+    ];
+    final diffRaw = (projDoc?[FirebaseConstants.fieldDifficulty] ?? 'Intermediate')
+        .toString()
+        .trim();
+    final level = diffRaw.isEmpty
+        ? 'Intermediate'
+        : diffRaw[0].toUpperCase() + diffRaw.substring(1);
+
+    final rawNote = (d[FirebaseConstants.fieldMessage] ?? '').toString().trim();
+    final title =
+        (projDoc?[FirebaseConstants.fieldTitle] ??
+                d[FirebaseConstants.fieldProjectTitle] ??
+                'Project Invitation')
+            .toString();
+
     return InvitationModel(
       id: (d['id'] ?? '').toString(),
-      projectId: (d[FirebaseConstants.fieldProjectId] ?? '').toString(),
-      projectName:
-          (d[FirebaseConstants.fieldProjectTitle] ?? 'Project Invitation')
-              .toString(),
-      ownerName: (d['ownerName'] ?? 'Project Owner').toString(),
-      ownerRole: 'Project Lead',
-      note:
-          (d[FirebaseConstants.fieldMessage] ??
-                  'You have been invited to join our team.')
-              .toString(),
+      projectId: projectId,
+      projectName: title,
+      ownerId: ownerId,
+      ownerName: ownerName.isNotEmpty ? ownerName : 'Project Lead',
+      ownerPhotoUrl: ownerPhoto,
+      ownerRole: ownerRole,
+      projectDescription:
+          (projDoc?[FirebaseConstants.fieldDescription] ?? '').toString().trim(),
+      membersCount: (projDoc?[FirebaseConstants.fieldFilledCount] is num)
+          ? (projDoc![FirebaseConstants.fieldFilledCount] as num).toInt()
+          : 1,
+      totalSeats: (projDoc?[FirebaseConstants.fieldTeamSize] is num)
+          ? (projDoc![FirebaseConstants.fieldTeamSize] as num).toInt()
+          : 4,
+      note: rawNote.isNotEmpty
+          ? rawNote
+          : 'You have been invited to join $title.',
       role: (d[FirebaseConstants.fieldTrack] ?? 'Contributor').toString(),
       hoursPerWeek: '6-8 hrs / wk',
-      level: 'Intermediate',
-      responsibilities: const ['Collaborate on sprint milestones'],
-      skills: const ['Flutter', 'Dart'],
+      level: level,
+      responsibilities: const [
+        'Collaborate on sprint tasks and code/design reviews',
+        'Sync with the team in dedicated track channels',
+      ],
+      skills: skills.isNotEmpty ? skills : const ['Team Collaboration'],
       status: status,
     );
   }

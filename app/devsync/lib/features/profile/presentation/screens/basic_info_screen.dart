@@ -4,6 +4,7 @@ import 'package:devsync/core/shared/input_fields/app_input_field.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/features/profile/presentation/cubit/profile_controller.dart';
+import 'package:devsync/features/profile/presentation/widgets/basic/country_language_fields.dart';
 import 'package:devsync/features/profile/presentation/widgets/basic/profile_avatar_picker.dart';
 import 'package:devsync/features/profile/presentation/widgets/profile_field_decoration.dart';
 import 'package:devsync/features/profile/presentation/widgets/profile_scaffold.dart';
@@ -183,6 +184,7 @@ class _BasicInfoScreenState extends State<BasicInfoScreen> {
               ),
             ],
           ),
+          CountryLanguageFields(profile: profile),
         ],
       ),
     );

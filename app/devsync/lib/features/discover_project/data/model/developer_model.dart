@@ -30,6 +30,21 @@ class SocialLinkItem {
   final IconData trailingIcon;
 }
 
+// Single factor explaining part of a developer compatibility score.
+class MatchReasonItem {
+  const MatchReasonItem({
+    required this.title,
+    required this.detail,
+    required this.score,
+    required this.maxScore,
+  });
+
+  final String title;
+  final String detail;
+  final int score;
+  final int maxScore;
+}
+
 // Discoverable developer model mapped from Firestore users collection.
 class DeveloperModel {
   const DeveloperModel({
@@ -43,6 +58,7 @@ class DeveloperModel {
     required this.skills,
     required this.bio,
     this.matchPercent = 90,
+    this.matchReasons = const [],
     this.repositoriesCount = '14',
     this.commitsCount = '380',
     this.projectsCount = '4',
@@ -55,13 +71,18 @@ class DeveloperModel {
     this.lastSeen,
     this.openToCollaborate = true,
     this.allowDirectMessages = true,
+    this.country = '',
+    this.nativeLanguage = '',
     this.githubAnalysis,
     this.behanceProfile,
     this.projects = const [],
   });
 
-  // Parse from Firestore user document.
-  factory DeveloperModel.fromFirestore(Map<String, dynamic> map) {
+  // Parse from Firestore user document and compute real compatibility against currentUser.
+  factory DeveloperModel.fromFirestore(
+    Map<String, dynamic> map, {
+    Map<String, dynamic>? currentUser,
+  }) {
     final id = (map[FirebaseConstants.fieldUid] ?? map['id'] ?? '').toString();
     final rawTrack = (map[FirebaseConstants.fieldTrack] ?? '').toString().trim();
     final roleLabel = _resolveTrackLabel(rawTrack);
@@ -129,8 +150,6 @@ class DeveloperModel {
           lastSeen,
         );
 
-    final matchPercent = (78 + (skills.length * 4)).clamp(75, 98);
-
     final rawGhStats = map['githubStats'] is Map
         ? Map<String, dynamic>.from(map['githubStats'] as Map)
         : const <String, dynamic>{};
@@ -147,6 +166,22 @@ class DeveloperModel {
         (parsedBehance != null && parsedBehance.username.isNotEmpty)
         ? parsedBehance
         : null;
+    final country = (map['country'] ?? '').toString().trim();
+    final nativeLanguage = (map['nativeLanguage'] ?? '').toString().trim();
+
+    final compatibility = _computeCompatibility(
+      devTrack: roleLabel,
+      devLevel: level,
+      devSkills: skills,
+      devCountry: country,
+      devLanguage: nativeLanguage,
+      devHasPortfolio: hasGithub || behance != null,
+      devHasBio: bio.isNotEmpty,
+      devOpenToCollaborate: openToCollaborate,
+      currentUser: currentUser,
+    );
+    final matchPercent = compatibility.score;
+    final matchReasons = compatibility.reasons;
     final realRepos = ghAnalysis?.repos ?? 0;
     final realCommits = ghAnalysis?.commits ?? 0;
     final realPrs = ghAnalysis?.prsMerged ?? 0;
@@ -162,6 +197,7 @@ class DeveloperModel {
       skills: skills,
       bio: bio,
       matchPercent: matchPercent,
+      matchReasons: matchReasons,
       repositoriesCount: '$realRepos',
       commitsCount: '$realCommits',
       projectsCount: '$realPrs',
@@ -182,6 +218,8 @@ class DeveloperModel {
       lastSeen: lastSeen,
       openToCollaborate: openToCollaborate,
       allowDirectMessages: allowDirectMessages,
+      country: (map['country'] ?? '').toString().trim(),
+      nativeLanguage: (map['nativeLanguage'] ?? '').toString().trim(),
     );
   }
 
@@ -203,10 +241,13 @@ class DeveloperModel {
   final String? imageUrl;
   final bool hasGithub;
   final String role;
+  final String country;
+  final String nativeLanguage;
   final String level;
   final List<String> skills;
   final String bio;
   final int matchPercent;
+  final List<MatchReasonItem> matchReasons;
   final String repositoriesCount;
   final String commitsCount;
   final String projectsCount;
@@ -342,5 +383,250 @@ class DeveloperModel {
     final wanted = selectedSkill.toLowerCase().split(' ').first;
     return skills.any((s) => s.toLowerCase().contains(wanted)) ||
         role.toLowerCase().contains(wanted);
+  }
+
+  // Real developer-to-developer collaboration compatibility score (35..98) and breakdown.
+  static ({int score, List<MatchReasonItem> reasons}) _computeCompatibility({
+    required String devTrack,
+    required UserLevel devLevel,
+    required List<String> devSkills,
+    required String devCountry,
+    required String devLanguage,
+    required bool devHasPortfolio,
+    required bool devHasBio,
+    required bool devOpenToCollaborate,
+    Map<String, dynamic>? currentUser,
+  }) {
+    if (currentUser == null) {
+      var guestScore = 62;
+      final skillPts = (devSkills.length * 4).clamp(0, 16);
+      guestScore += skillPts;
+      if (devHasPortfolio) guestScore += 6;
+      if (devHasBio) guestScore += 4;
+      if (devOpenToCollaborate) guestScore += 4;
+      return (
+        score: guestScore.clamp(60, 92),
+        reasons: [
+          MatchReasonItem(
+            title: 'Profile Skills',
+            detail: devSkills.isNotEmpty
+                ? 'Lists ${devSkills.length} skills (${devSkills.take(3).join(', ')})'
+                : 'Skills not listed yet',
+            score: skillPts,
+            maxScore: 16,
+          ),
+          MatchReasonItem(
+            title: 'Collaboration Readiness',
+            detail: devOpenToCollaborate
+                ? 'Open to collaborate on new projects'
+                : 'Currently busy with projects',
+            score: (devHasPortfolio ? 6 : 0) +
+                (devHasBio ? 4 : 0) +
+                (devOpenToCollaborate ? 4 : 0),
+            maxScore: 14,
+          ),
+        ],
+      );
+    }
+
+    final myTrack = _resolveTrackLabel(
+      (currentUser[FirebaseConstants.fieldTrack] ?? '').toString().trim(),
+    );
+    final myRawLevel =
+        (currentUser[FirebaseConstants.fieldLevel] ?? 'intermediate')
+            .toString()
+            .trim();
+    final myLevel = UserLevel.values.firstWhere(
+      (l) =>
+          l.name.toLowerCase() == myRawLevel.toLowerCase() ||
+          l.label.toLowerCase() == myRawLevel.toLowerCase(),
+      orElse: () => UserLevel.intermediate,
+    );
+    final myRawSkills = currentUser[FirebaseConstants.fieldSkills];
+    final mySkills = <String>{
+      if (myRawSkills is Iterable)
+        for (final s in myRawSkills)
+          if (s.toString().trim().isNotEmpty) s.toString().trim().toLowerCase(),
+    };
+    final myCountry = (currentUser['country'] ?? '').toString().trim();
+    final myLanguage = (currentUser['nativeLanguage'] ?? '').toString().trim();
+
+    final reasons = <MatchReasonItem>[];
+    var score = 0;
+
+    // 1. Track synergy (up to 35 pts).
+    final devKey = _normKey(devTrack);
+    final myKey = _normKey(myTrack);
+    final int trackPts;
+    final String trackDetail;
+    if (devKey.isNotEmpty && myKey.isNotEmpty) {
+      if (_areComplementaryTracks(myKey, devKey)) {
+        trackPts = 34;
+        trackDetail = 'Complementary tracks: your $myTrack pairs great with $devTrack';
+      } else if (myKey != devKey) {
+        trackPts = 26;
+        trackDetail = 'Cross-functional mix ($myTrack + $devTrack)';
+      } else {
+        trackPts = 22;
+        trackDetail = 'Same track ($devTrack) — great for pairing & code reviews';
+      }
+    } else {
+      trackPts = 24;
+      trackDetail = 'Track: $devTrack';
+    }
+    score += trackPts;
+    reasons.add(
+      MatchReasonItem(
+        title: 'Track Synergy',
+        detail: trackDetail,
+        score: trackPts,
+        maxScore: 35,
+      ),
+    );
+
+    // 2. Shared stack / skill synergy (up to 25 pts).
+    final devSkillLowerMap = {for (final s in devSkills) s.toLowerCase(): s};
+    final int skillPts;
+    final String skillDetail;
+    if (mySkills.isNotEmpty && devSkillLowerMap.isNotEmpty) {
+      final sharedKeys = mySkills.intersection(devSkillLowerMap.keys.toSet());
+      final sharedLabels = sharedKeys.map((k) => devSkillLowerMap[k]!).toList();
+      final base = (sharedLabels.length * 7).clamp(0, 21);
+      final depthBonus = devSkills.length >= 3 ? 4 : 0;
+      skillPts = base + depthBonus;
+      skillDetail = sharedLabels.isNotEmpty
+          ? 'Shared skills: ${sharedLabels.take(3).join(', ')}'
+          : 'Adds complementary skills (${devSkills.take(3).join(', ')})';
+    } else {
+      skillPts = (devSkills.length * 3).clamp(4, 14);
+      skillDetail = devSkills.isNotEmpty
+          ? 'Skilled in ${devSkills.take(3).join(', ')}'
+          : 'No skills listed yet';
+    }
+    score += skillPts;
+    reasons.add(
+      MatchReasonItem(
+        title: 'Skills & Stack',
+        detail: skillDetail,
+        score: skillPts,
+        maxScore: 25,
+      ),
+    );
+
+    // 3. Experience level proximity (up to 15 pts).
+    final levelDiff = (devLevel.index - myLevel.index).abs();
+    final levelPts = switch (levelDiff) {
+      0 => 15,
+      1 => 11,
+      _ => 7,
+    };
+    final levelDetail = switch (levelDiff) {
+      0 => 'Same experience level (${devLevel.label})',
+      1 => 'Close experience levels (${myLevel.label} & ${devLevel.label})',
+      _ => '${devLevel.label} level (great for mentorship)',
+    };
+    score += levelPts;
+    reasons.add(
+      MatchReasonItem(
+        title: 'Experience Level',
+        detail: levelDetail,
+        score: levelPts,
+        maxScore: 15,
+      ),
+    );
+
+    // 4. Language & country alignment (up to 15 pts).
+    final myLangLower = myLanguage.toLowerCase();
+    final devLangLower = devLanguage.toLowerCase();
+    final myCountryLower = myCountry.toLowerCase();
+    final devCountryLower = devCountry.toLowerCase();
+    final commParts = <String>[];
+    var commPts = 0;
+
+    if (myLangLower.isNotEmpty && devLangLower.isNotEmpty) {
+      if (myLangLower == devLangLower) {
+        commPts += 9;
+        commParts.add('Same language ($devLanguage)');
+      } else {
+        commPts += 4;
+        commParts.add('Language: $devLanguage');
+      }
+    } else {
+      commPts += 5;
+      if (devLanguage.isNotEmpty) commParts.add('Speaks $devLanguage');
+    }
+
+    if (myCountryLower.isNotEmpty && devCountryLower.isNotEmpty) {
+      if (myCountryLower == devCountryLower) {
+        commPts += 6;
+        commParts.add('Same country ($devCountry)');
+      } else {
+        commPts += 2;
+        commParts.add('Based in $devCountry');
+      }
+    } else {
+      commPts += 3;
+      if (devCountry.isNotEmpty) commParts.add('Based in $devCountry');
+    }
+
+    score += commPts;
+    reasons.add(
+      MatchReasonItem(
+        title: 'Language & Location',
+        detail: commParts.isNotEmpty
+            ? commParts.join(' • ')
+            : 'Add country & language in profile for better matching',
+        score: commPts,
+        maxScore: 15,
+      ),
+    );
+
+    // 5. Collaboration readiness & profile strength (up to 10 pts).
+    var readyPts = 0;
+    final readyParts = <String>[];
+    if (devOpenToCollaborate) {
+      readyPts += 4;
+      readyParts.add('Open to collaborate');
+    }
+    if (devHasPortfolio) {
+      readyPts += 3;
+      readyParts.add('Verified portfolio');
+    }
+    if (devHasBio) {
+      readyPts += 3;
+      readyParts.add('Complete bio');
+    }
+    score += readyPts;
+    reasons.add(
+      MatchReasonItem(
+        title: 'Readiness',
+        detail: readyParts.isNotEmpty
+            ? readyParts.join(' • ')
+            : 'Profile partially filled',
+        score: readyPts,
+        maxScore: 10,
+      ),
+    );
+
+    return (score: score.clamp(35, 98), reasons: reasons);
+  }
+
+  static String _normKey(String s) =>
+      s.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+  static bool _areComplementaryTracks(String a, String b) {
+    if (a == b) return false;
+    const pairs = <String, Set<String>>{
+      'uiux': {'mobile', 'frontend', 'fullstack'},
+      'mobile': {'backend', 'uiux', 'aiml', 'qa'},
+      'frontend': {'backend', 'uiux', 'aiml', 'qa'},
+      'backend': {'mobile', 'frontend', 'devops', 'aiml', 'data'},
+      'fullstack': {'uiux', 'devops', 'aiml', 'qa'},
+      'aiml': {'backend', 'mobile', 'frontend', 'data'},
+      'devops': {'backend', 'fullstack', 'mobile'},
+      'data': {'backend', 'aiml', 'frontend'},
+      'qa': {'mobile', 'frontend', 'backend', 'fullstack'},
+    };
+    return (pairs[a]?.contains(b) ?? false) || (pairs[b]?.contains(a) ?? false);
   }
 }

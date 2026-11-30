@@ -6,6 +6,7 @@ import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/features/chat/data/models/chat_message.dart';
 import 'package:devsync/features/chat/data/repositories/chat_repository.dart';
 import 'package:devsync/features/chat/presentation/screens/chat_media_gallery_screen.dart';
+import 'package:devsync/features/chat/presentation/widgets/ai_chat_summary_sheet.dart';
 import 'package:devsync/features/chat/presentation/widgets/chat_input_bar.dart';
 import 'package:devsync/features/chat/presentation/widgets/chat_message_bubble.dart';
 import 'package:devsync/features/chat/presentation/widgets/chat_wallpaper_background.dart';
@@ -33,6 +34,8 @@ class _TeamChannelChatScreenState extends State<TeamChannelChatScreen> {
   final Map<String, GlobalKey> _messageKeys = {};
   final List<String> _pendingMentionIds = [];
   final Set<String> _seenMessageIds = {};
+  List<ChatMessage> _unreadSnapshot = const [];
+  bool _capturedInitialUnread = false;
   ChatMessage? _replyingTo;
   bool _showScrollDown = false;
   bool _initialScrolled = false;
@@ -152,6 +155,25 @@ class _TeamChannelChatScreenState extends State<TeamChannelChatScreen> {
         ),
         actions: [
           IconButton(
+            tooltip: _unreadSnapshot.length >= 10
+                ? 'Summarize ${_unreadSnapshot.length} unread messages'
+                : 'AI Summary unlocks at 10+ unread messages',
+            icon: Icon(
+              Icons.auto_awesome_rounded,
+              size: 20,
+              color: _unreadSnapshot.length >= 10
+                  ? c.primary
+                  : c.textSecondary.withValues(alpha: 0.4),
+            ),
+            onPressed: _unreadSnapshot.length >= 10
+                ? () => showAiChatSummarySheet(
+                    context,
+                    roomName: '${widget.team.name} • ${widget.channel.label}',
+                    unreadMessages: _unreadSnapshot,
+                  )
+                : null,
+          ),
+          IconButton(
             tooltip: 'Media & Files',
             icon: Icon(
               Icons.perm_media_outlined,
@@ -243,6 +265,24 @@ class _TeamChannelChatScreenState extends State<TeamChannelChatScreen> {
                 _pendingMentionIds.removeWhere(
                   (id) => !messages.any((m) => m.id == id && !m.isDeleted),
                 );
+
+                // Capture unread messages once on room entry before marking them read.
+                if (!_capturedInitialUnread) {
+                  _capturedInitialUnread = true;
+                  final unread = messages
+                      .where(
+                        (m) =>
+                            !m.isDeleted &&
+                            m.senderId != myUid &&
+                            !m.readBy.contains(myUid),
+                      )
+                      .toList();
+                  if (unread.isNotEmpty) {
+                    WidgetsBinding.instance.addPostFrameCallback((_) {
+                      if (mounted) setState(() => _unreadSnapshot = unread);
+                    });
+                  }
+                }
 
                 // Mark unread incoming messages as read automatically.
                 _repo.markTeamMessagesRead(

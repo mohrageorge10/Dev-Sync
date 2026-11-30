@@ -1,4 +1,5 @@
 import 'package:devsync/core/shared/buttons/app_primary_button.dart';
+import 'package:devsync/core/shared/feedback/app_feedback.dart';
 import 'package:devsync/core/shared/input_fields/app_input_field.dart';
 import 'package:devsync/core/shared/tap_bars/app_segmented_control.dart';
 import 'package:devsync/core/theme/app_colors.dart';
@@ -8,6 +9,8 @@ import 'package:devsync/core/utils/validators.dart';
 import 'package:devsync/features/create_project/data/model/enums.dart';
 import 'package:devsync/features/create_project/data/model/project_draft.dart';
 import 'package:devsync/features/create_project/presentation/cubit/draft/draft_cubit.dart';
+import 'package:devsync/features/create_project/presentation/cubit/team/team_cubit.dart';
+import 'package:devsync/features/create_project/presentation/widgets/ai_project_planner_sheet.dart';
 import 'package:devsync/features/create_project/presentation/widgets/project_strength_meter.dart';
 import 'package:devsync/features/create_project/presentation/widgets/repo_rules_section.dart';
 import 'package:flutter/material.dart';
@@ -59,6 +62,44 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
     if (picked != null) notifier.setExpectedEndDate(picked);
   }
 
+  // Open AI Project Planner and auto-fill draft + recommended team tracks.
+  Future<void> _openAiPlanner(BuildContext context, UserTrack ownerTrack) async {
+    final plan = await showAiProjectPlannerSheet(
+      context,
+      ownerTrack: ownerTrack,
+      initialIdea: _desc.text.trim().isNotEmpty ? _desc.text.trim() : _title.text.trim(),
+    );
+    if (plan == null || !context.mounted) return;
+
+    final draftCubit = context.read<DraftCubit>();
+    _title.text = plan.title;
+    _desc.text = plan.description;
+    draftCubit.setTitle(plan.title);
+    draftCubit.setDescription(plan.description);
+    draftCubit.setPurpose(plan.purpose);
+    draftCubit.setDifficulty(plan.difficulty);
+    draftCubit.setExpectedEndDate(
+      DateTime.now().add(Duration(days: plan.estimatedDays)),
+    );
+
+    try {
+      final teamCubit = context.read<TeamCubit>();
+      for (final t in plan.tracks) {
+        teamCubit.upsertTrack(
+          t.trackId,
+          people: t.people,
+          skills: t.skills.toSet(),
+        );
+      }
+    } catch (_) {}
+
+    AppFeedback.show(
+      context,
+      message: 'AI blueprint applied to Project & Team!',
+      type: AppFeedbackType.success,
+    );
+  }
+
   // Format date as DD Mon YYYY.
   String _formatDate(DateTime d) {
     const m = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -86,6 +127,46 @@ class _ProjectDetailsScreenState extends State<ProjectDetailsScreen> {
           const SizedBox(height: 14),
           const ProjectStrengthMeter(),
         ],
+        const SizedBox(height: 14),
+
+        // AI Project Planner trigger card.
+        Material(
+          color: c.subtleBlueSurface,
+          borderRadius: BorderRadius.circular(14),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: () => _openAiPlanner(context, draft.ownerTrack),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: c.primary.withValues(alpha: 0.3)),
+              ),
+              child: Row(
+                children: [
+                  Icon(Icons.auto_awesome_rounded, color: c.primary, size: 20),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Plan with AI',
+                          style: AppStyles.body13Bold(context, color: c.primary),
+                        ),
+                        Text(
+                          'Auto-fill details & recommended team tracks from your idea',
+                          style: AppStyles.body11Secondary(context),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(Icons.chevron_right_rounded, color: c.primary, size: 20),
+                ],
+              ),
+            ),
+          ),
+        ),
         const SizedBox(height: 18),
 
         // Title field.

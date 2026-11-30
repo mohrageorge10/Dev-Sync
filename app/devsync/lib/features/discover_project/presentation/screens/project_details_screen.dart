@@ -11,6 +11,7 @@ import 'package:devsync/features/discover_project/data/model/project_model.dart'
 import 'package:devsync/features/discover_project/presentation/cubit/discover/discover_cubit.dart';
 import 'package:devsync/features/discover_project/presentation/cubit/discover/discover_cubit_scope.dart';
 import 'package:devsync/features/discover_project/presentation/cubit/discover/discover_state.dart';
+import 'package:devsync/features/discover_project/presentation/widgets/apply_project_sheet.dart';
 import 'package:devsync/features/discover_project/presentation/widgets/bookmark_button.dart';
 import 'package:devsync/features/discover_project/presentation/widgets/cancel_application_dialog.dart';
 import 'package:devsync/features/discover_project/presentation/widgets/info_banner.dart';
@@ -318,8 +319,13 @@ class _ProjectDetailsView extends StatelessWidget {
                                 : 'Apply to Join',
                             trailingIcon: Icons.arrow_forward_rounded,
                             isDisabled: !canApply,
-                            onPressed: () {
-                              cubit.applyToProject(project.id);
+                            onPressed: () async {
+                              final pitch = await showApplyProjectSheet(
+                                context,
+                                project: project,
+                              );
+                              if (pitch == null || !context.mounted) return;
+                              cubit.applyToProject(project.id, pitch: pitch);
                               AppFeedback.show(
                                 context,
                                 title: 'Application sent',

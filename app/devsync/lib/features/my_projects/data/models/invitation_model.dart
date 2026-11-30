@@ -15,14 +15,24 @@ class InvitationModel {
     required this.responsibilities,
     required this.skills,
     this.projectId = '',
+    this.ownerId = '',
+    this.ownerPhotoUrl = '',
+    this.projectDescription = '',
+    this.membersCount = 1,
+    this.totalSeats = 4,
     this.status = InvitationStatus.pending,
   });
 
   final String id;
   final String projectId;
   final String projectName;
+  final String ownerId;
   final String ownerName;
+  final String ownerPhotoUrl;
   final String ownerRole;
+  final String projectDescription;
+  final int membersCount;
+  final int totalSeats;
   final String note;
   final String role;
   final String hoursPerWeek;

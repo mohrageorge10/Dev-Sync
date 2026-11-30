@@ -1,4 +1,7 @@
+import 'package:devsync/core/animations/app_shimmer.dart';
+import 'package:devsync/core/di/service_locator.dart';
 import 'package:devsync/core/routing/app_routes.dart';
+import 'package:devsync/core/services/ai/n8n_ai_service.dart';
 import 'package:devsync/core/shared/badges/app_badge.dart';
 import 'package:devsync/core/shared/buttons/app_primary_button.dart';
 import 'package:devsync/core/theme/app_colors.dart';
@@ -7,8 +10,8 @@ import 'package:devsync/features/discover_project/data/model/developer_model.dar
 import 'package:devsync/features/discover_project/data/model/project_model.dart';
 import 'package:flutter/material.dart';
 
-// Bottom sheet allowing project owners to pick an eligible owned project to invite a developer to.
-class InviteProjectPickerSheet extends StatelessWidget {
+// Bottom sheet allowing owners to evaluate a developer with AI and invite them to a project.
+class InviteProjectPickerSheet extends StatefulWidget {
   const InviteProjectPickerSheet({
     super.key,
     required this.developer,
@@ -49,6 +52,46 @@ class InviteProjectPickerSheet extends StatelessWidget {
   }
 
   @override
+  State<InviteProjectPickerSheet> createState() =>
+      _InviteProjectPickerSheetState();
+}
+
+class _InviteProjectPickerSheetState extends State<InviteProjectPickerSheet> {
+  String? _analyzingProjectId;
+  final Map<String, AiCandidateFit> _fits = {};
+
+  Future<void> _analyzeFit(ProjectModel project) async {
+    if (_analyzingProjectId != null) return;
+    setState(() => _analyzingProjectId = project.id);
+    final d = widget.developer;
+    final fit = await ServiceLocator.get<N8nAiService>().analyzeCandidateFit(
+      developer: {
+        'name': d.name,
+        'role': d.role,
+        'level': d.level,
+        'bio': d.bio,
+        'skills': d.skills,
+        'country': d.country,
+        'nativeLanguage': d.nativeLanguage,
+        'repos': d.repositoriesCount,
+        'commits': d.commitsCount,
+      },
+      project: {
+        'title': project.title,
+        'description': project.description,
+        'tags': project.tags,
+        'openTracks': project.openTracks,
+        'needs': project.needs,
+      },
+    );
+    if (!mounted) return;
+    setState(() {
+      _analyzingProjectId = null;
+      _fits[project.id] = fit;
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final c = context.colors;
 
@@ -71,34 +114,37 @@ class InviteProjectPickerSheet extends StatelessWidget {
             ),
             const SizedBox(height: 18),
             Text(
-              'Invite ${developer.name}',
+              'Invite ${widget.developer.name}',
               style: AppStyles.h3(context),
             ),
             const SizedBox(height: 4),
             Text(
-              'Select one of your open projects matching ${developer.role} or their skills.',
+              'Select an open project or run AI Fit to see their match score & best role.',
               style: AppStyles.body12Secondary(context),
             ),
             const SizedBox(height: 16),
-            if (eligibleProjects.isEmpty)
+            if (widget.eligibleProjects.isEmpty)
               _EmptyEligibleOwnedProjects(
-                developer: developer,
-                hasAnyOwnedProjects: hasAnyOwnedProjects,
+                developer: widget.developer,
+                hasAnyOwnedProjects: widget.hasAnyOwnedProjects,
               )
             else
               ConstrainedBox(
                 constraints: BoxConstraints(
-                  maxHeight: MediaQuery.of(context).size.height * 0.45,
+                  maxHeight: MediaQuery.of(context).size.height * 0.58,
                 ),
                 child: ListView.separated(
                   shrinkWrap: true,
-                  itemCount: eligibleProjects.length,
+                  itemCount: widget.eligibleProjects.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, i) {
-                    final project = eligibleProjects[i];
+                    final project = widget.eligibleProjects[i];
                     return _OwnedProjectTile(
                       project: project,
-                      onTap: () => onSelected(project),
+                      fit: _fits[project.id],
+                      analyzing: _analyzingProjectId == project.id,
+                      onAnalyze: () => _analyzeFit(project),
+                      onInvite: () => widget.onSelected(project),
                     );
                   },
                 ),
@@ -113,61 +159,190 @@ class InviteProjectPickerSheet extends StatelessWidget {
 class _OwnedProjectTile extends StatelessWidget {
   const _OwnedProjectTile({
     required this.project,
-    required this.onTap,
+    required this.fit,
+    required this.analyzing,
+    required this.onAnalyze,
+    required this.onInvite,
   });
 
   final ProjectModel project;
-  final VoidCallback onTap;
+  final AiCandidateFit? fit;
+  final bool analyzing;
+  final VoidCallback onAnalyze;
+  final VoidCallback onInvite;
 
   @override
   Widget build(BuildContext context) {
     final c = context.colors;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(14),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: c.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: c.border),
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: c.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: fit != null ? c.primary.withValues(alpha: 0.35) : c.border,
         ),
-        child: Row(
-          children: [
-            Container(
-              width: 42,
-              height: 42,
-              decoration: BoxDecoration(
-                color: c.subtleBlueSurface,
-                borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: c.subtleBlueSurface,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(project.icon, color: c.primary, size: 20),
               ),
-              child: Icon(project.icon, color: c.primary, size: 20),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    project.title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppStyles.title15Bold(context),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      project.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppStyles.title15Bold(context),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      'Open: ${project.needs} • ${project.members}/${project.maxMembers}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppStyles.body12Secondary(context),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              InkWell(
+                onTap: onInvite,
+                borderRadius: BorderRadius.circular(10),
+                child: AppBadge.info(context, 'Invite'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (analyzing)
+            const AppShimmer(
+              child: AppShimmerBox(
+                width: double.infinity,
+                height: 54,
+                radius: 10,
+              ),
+            )
+          else if (fit != null)
+            _CandidateFitCard(fit: fit!)
+          else
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton.icon(
+                onPressed: onAnalyze,
+                style: TextButton.styleFrom(
+                  backgroundColor: c.subtleBlueSurface,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Open: ${project.needs} • ${project.members}/${project.maxMembers}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppStyles.body12Secondary(context),
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
                   ),
-                ],
+                ),
+                icon: Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 14,
+                  color: c.primary,
+                ),
+                label: Text(
+                  'Analyze Fit with AI',
+                  style: AppStyles.body11Bold(context, color: c.primary),
+                ),
               ),
             ),
-            const SizedBox(width: 8),
-            AppBadge.info(context, 'Invite'),
+        ],
+      ),
+    );
+  }
+}
+
+class _CandidateFitCard extends StatelessWidget {
+  const _CandidateFitCard({required this.fit});
+
+  final AiCandidateFit fit;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: c.backgroundPrimary,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: c.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                decoration: BoxDecoration(
+                  color: c.subtleBlueSurface,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  '${fit.score}% Match',
+                  style: AppStyles.body11Bold(context, color: c.primary),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Best Role: ${fit.recommendedRole}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppStyles.body12Bold(context),
+                ),
+              ),
+              Text(
+                fit.fromN8n ? 'n8n AI' : 'Smart',
+                style: AppStyles.caption10Secondary(context),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(fit.summary, style: AppStyles.body12Secondary(context)),
+          if (fit.strengths.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            for (final s in fit.strengths)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  '✓ $s',
+                  style: AppStyles.body11Medium(context, color: c.success),
+                ),
+              ),
           ],
-        ),
+          if (fit.considerations.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            for (final note in fit.considerations)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 2),
+                child: Text(
+                  '• $note',
+                  style: AppStyles.body11Secondary(context),
+                ),
+              ),
+          ],
+        ],
       ),
     );
   }

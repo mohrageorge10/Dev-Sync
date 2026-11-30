@@ -1,5 +1,6 @@
 import 'package:devsync/core/routing/app_router.dart';
 import 'package:devsync/core/shared/buttons/app_primary_button.dart';
+import 'package:devsync/core/shared/feedback/app_feedback.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:flutter/material.dart';
@@ -7,6 +8,7 @@ import '../../data/app_state.dart';
 import '../../data/models/models.dart';
 import '../widgets/common.dart';
 import '../widgets/task_widgets.dart';
+import '../widgets/tasks/ai_task_generator_sheet.dart';
 import '../widgets/tasks/task_board_actions.dart';
 
 // Role-aware Kanban task board for managing and filtering team tasks.
@@ -26,6 +28,47 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
   Priority? _priority;
   bool _onlyMine = false;
   String? _selectedMemberId;
+
+  Future<void> _openAiTasks(
+    BuildContext context,
+    TeamsController state,
+    Team team,
+  ) async {
+    final drafts = await showAiTaskGeneratorSheet(context, team: team);
+    if (drafts == null || drafts.isEmpty || !mounted) return;
+
+    var nextNum = state.tasksOf(team.id).length + 1;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    for (var i = 0; i < drafts.length; i++) {
+      final d = drafts[i];
+      final trackLower = d.track.toLowerCase();
+      final matchedMember = team.members
+          .where((m) => m.role.toLowerCase().contains(trackLower))
+          .firstOrNull;
+      await state.saveTask(
+        TaskItem(
+          id: 'ai_${now}_$i',
+          teamId: team.id,
+          number: nextNum++,
+          title: d.title,
+          description: d.description,
+          priority: PriorityX.fromName(d.priority),
+          status: TaskStatus.todo,
+          assignee: matchedMember,
+          tag: d.track,
+          epic: d.track.toUpperCase(),
+          criteria: [for (final c in d.criteria) Criterion(c)],
+        ),
+      );
+    }
+    if (!mounted || !context.mounted) return;
+    setState(() => _status = TaskStatus.todo);
+    AppFeedback.show(
+      context,
+      message: 'Added ${drafts.length} AI tasks to To Do!',
+      type: AppFeedbackType.success,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +149,37 @@ class _TaskBoardScreenState extends State<TaskBoardScreen> {
 
     return Scaffold(
       backgroundColor: c.surface,
-      appBar: const AppTopBar('Task Board'),
+      appBar: AppTopBar(
+        'Task Board',
+        actions: [
+          if (canCreate)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: TextButton.icon(
+                onPressed: () => _openAiTasks(context, state, team),
+                style: TextButton.styleFrom(
+                  backgroundColor: c.subtleBlueSurface,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 6,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                icon: Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 16,
+                  color: c.primary,
+                ),
+                label: Text(
+                  'AI Tasks',
+                  style: AppStyles.body12Bold(context, color: c.primary),
+                ),
+              ),
+            ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [

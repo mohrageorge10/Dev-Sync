@@ -13,17 +13,18 @@ import 'discover_state.dart';
 // Unified cubit managing projects, developers, filters, bookmarks, applications, and invites.
 class DiscoverCubit extends Cubit<DiscoverState> {
   DiscoverCubit({int initialTab = 0, DiscoverRepository? repository})
-      : _repo = repository ??
-            (ServiceLocator.isRegistered<DiscoverRepository>()
-                ? ServiceLocator.get<DiscoverRepository>()
-                : null),
-        super(
-          DiscoverState(
-            tab: initialTab,
-            allProjects: const [],
-            allDevelopers: const [],
-          ),
-        ) {
+    : _repo =
+          repository ??
+          (ServiceLocator.isRegistered<DiscoverRepository>()
+              ? ServiceLocator.get<DiscoverRepository>()
+              : null),
+      super(
+        DiscoverState(
+          tab: initialTab,
+          allProjects: const [],
+          allDevelopers: const [],
+        ),
+      ) {
     loadData();
   }
 
@@ -51,13 +52,15 @@ class DiscoverCubit extends Cubit<DiscoverState> {
         repo.fetchInvitedDeveloperIds(),
       ]);
       if (isClosed) return;
-      final summary = results[0] as ({
-        String userName,
-        double profileStrength,
-        String? userTrack,
-        List<String> secondaryTracks,
-        List<String> userSkills,
-      });
+      final summary =
+          results[0]
+              as ({
+                String userName,
+                double profileStrength,
+                String? userTrack,
+                List<String> secondaryTracks,
+                List<String> userSkills,
+              });
       final projects = results[1] as List<dynamic>;
       final devs = results[2] as List<dynamic>;
       final saved = results[3] as Set<String>;
@@ -195,11 +198,11 @@ class DiscoverCubit extends Cubit<DiscoverState> {
       : state.filterDevelopers(draft).length;
 
   // Apply to project and persist request in Firestore.
-  Future<void> applyToProject(String id) async {
+  Future<void> applyToProject(String id, {String? pitch}) async {
     if (state.appliedProjectIds.contains(id)) return;
     emit(state.copyWith(appliedProjectIds: {...state.appliedProjectIds, id}));
     final project = state.allProjects.where((p) => p.id == id).firstOrNull;
-    await _repo?.applyToProject(id, projectTitle: project?.title);
+    await _repo?.applyToProject(id, projectTitle: project?.title, pitch: pitch);
   }
 
   // Withdraw project application and remove request from Firestore.

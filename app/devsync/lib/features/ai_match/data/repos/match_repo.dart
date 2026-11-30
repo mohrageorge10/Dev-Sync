@@ -1,5 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:devsync/core/di/service_locator.dart';
+import 'package:devsync/core/networking/api/end_points.dart';
+import 'package:devsync/core/services/ai/n8n_ai_service.dart';
 import 'package:devsync/core/services/firebase/firebase_auth_service.dart';
 import 'package:devsync/core/services/firebase/firebase_constants.dart';
 import 'package:devsync/core/services/firebase/firestore_service.dart';
@@ -140,6 +142,69 @@ class FirestoreMatchRepo implements MatchRepo {
         )
         .timeout(_netTimeout);
 
+    // Load user's past recommendation feedback to personalize future AI matches.
+    final feedbackDocs = <Map<String, dynamic>>[];
+    final feedbackByProject = <String, bool>{};
+    try {
+      final rawFb = await _firestore
+          .getCollection(
+            collectionPath: FirebaseConstants.feedbackCollection,
+            queryBuilder: (q) =>
+                q.where(FirebaseConstants.fieldUid, isEqualTo: uid).limit(15),
+          )
+          .timeout(_netTimeout);
+      for (final f in rawFb) {
+        final pid = (f[FirebaseConstants.fieldProjectId] ?? '').toString();
+        final helpful = f[FirebaseConstants.fieldHelpful] == true;
+        if (pid.isNotEmpty) feedbackByProject[pid] = helpful;
+        feedbackDocs.add({
+          'projectId': pid,
+          'helpful': helpful,
+          'clarity': f[FirebaseConstants.fieldClarity] ?? 0,
+          'reason': (f[FirebaseConstants.fieldReason] ?? '').toString(),
+          'comment': (f['comment'] ?? '').toString(),
+        });
+      }
+    } catch (_) {}
+
+    // Prefer n8n LLM matching when N8N_AI_MATCH_URL is configured.
+    if (ApiKey.n8nAiMatchUrl.isNotEmpty &&
+        ServiceLocator.isRegistered<N8nAiService>()) {
+      final candidateProjects = [
+        for (final p in projectDocs)
+          if ((p['id'] ?? '').toString().isNotEmpty &&
+              (p[FirebaseConstants.fieldOwnerId] ?? '').toString() != uid)
+            {
+              'id': (p['id'] ?? '').toString(),
+              'title': (p[FirebaseConstants.fieldTitle] ?? '').toString(),
+              'description':
+                  (p[FirebaseConstants.fieldDescription] ?? '').toString(),
+              'purpose': (p[FirebaseConstants.fieldPurpose] ?? '').toString(),
+              'ownerName': p[FirebaseConstants.fieldOwnerSnapshot] is Map
+                  ? ((p[FirebaseConstants.fieldOwnerSnapshot]
+                            as Map)[FirebaseConstants.fieldName] ??
+                        'Project Lead')
+                        .toString()
+                  : 'Project Lead',
+              'techStack': p[FirebaseConstants.fieldTechStack] ?? const [],
+              'openTracks': p[FirebaseConstants.fieldOpenTrackKeys] ?? const [],
+            },
+      ];
+      final aiMatches = await ServiceLocator.get<N8nAiService>()
+          .generateAiMatches(
+            developerProfile: {
+              'uid': uid,
+              'track': userTrack,
+              'skills': userSkills.toList(),
+              'bio': (userDoc?[FirebaseConstants.fieldBio] ?? '').toString(),
+              'level': (userDoc?['level'] ?? '').toString(),
+              if (feedbackDocs.isNotEmpty) 'recentFeedback': feedbackDocs,
+            },
+            openProjects: candidateProjects,
+          );
+      if (aiMatches != null && aiMatches.isNotEmpty) return aiMatches;
+    }
+
     final results = <MatchModel>[];
     for (final p in projectDocs) {
       final pid = (p['id'] ?? '').toString();
@@ -174,10 +239,12 @@ class FirestoreMatchRepo implements MatchRepo {
           userTrack.isNotEmpty &&
           tracks.any((t) => t.toLowerCase().contains(userTrack));
       final ratio = stack.isEmpty ? 0.5 : matched.length / stack.length;
-      final score = (45 + (ratio * 42) + (trackMatches ? 11 : 0)).round().clamp(
-        45,
-        98,
-      );
+      final fbBoost = feedbackByProject.containsKey(pid)
+          ? (feedbackByProject[pid]! ? 5 : -18)
+          : 0;
+      final score = (45 + (ratio * 42) + (trackMatches ? 11 : 0) + fbBoost)
+          .round()
+          .clamp(35, 98);
 
       final rawPurpose = (p[FirebaseConstants.fieldPurpose] ?? '')
           .toString()
@@ -192,6 +259,16 @@ class FirestoreMatchRepo implements MatchRepo {
                 .toString()
           : 'Project Lead';
 
+      final complementary = <String>[
+        if (rawUserSkills is Iterable)
+          for (final s in rawUserSkills)
+            if (s.toString().trim().isNotEmpty &&
+                !matched.any(
+                  (m) => m.toLowerCase() == s.toString().trim().toLowerCase(),
+                ))
+              s.toString().trim(),
+      ].take(4).toList();
+
       results.add(
         MatchModel(
           projectId: pid,
@@ -200,12 +277,50 @@ class FirestoreMatchRepo implements MatchRepo {
           purpose: purpose,
           score: score,
           leadMaintainer: ownerName,
+          sprintLabel: tracks.isNotEmpty
+              ? '${tracks.length} open track${tracks.length > 1 ? 's' : ''} • Active Build'
+              : 'Active Collaborative Build',
           matchedTrack: tracks.isNotEmpty ? tracks.first : 'Contributor',
           matchedSkills: matched,
           missingSkills: missing,
+          complementarySkills: complementary,
+          learnPoints: [
+            'Collaborate directly with $ownerName on real sprint deliverables for $title.',
+            if (matched.isNotEmpty)
+              'Apply your ${matched.take(2).join(' & ')} strengths in production-grade team workflows.'
+            else
+              'Gain real team delivery experience shipping features end-to-end.',
+            if (missing.isNotEmpty)
+              'Level up hands-on with ${missing.take(2).join(' & ')} alongside teammates.'
+            else
+              'Lead technical decisions and mentor peers across the team workspace.',
+          ],
+          skillDetails: [
+            for (final sk in matched.take(4))
+              SkillDetail(
+                skill: sk,
+                note: 'Directly matches $title core stack',
+                level: 'Verified',
+              ),
+          ],
+          highlights: [
+            MatchHighlight(
+              title: trackMatches
+                  ? 'Direct Track Alignment'
+                  : 'Cross-Functional Growth',
+              subtitle: trackMatches
+                  ? 'Your track aligns directly with an open role on $title.'
+                  : 'Expand your portfolio by collaborating across multiple tracks.',
+            ),
+            MatchHighlight(
+              title: 'Led by $ownerName',
+              subtitle:
+                  'Structured team workspace with live tasks, PR reviews, and track chat.',
+            ),
+          ],
           explanation: matched.isNotEmpty
-              ? 'You already match ${matched.length} of ${stack.length} required skills (${matched.take(3).join(', ')}).'
-              : 'Great growth opportunity to build hands-on experience with ${stack.take(3).join(', ')}.',
+              ? 'Strong alignment with $title — your skills in ${matched.take(3).join(', ')} cover ${matched.length} of ${stack.length} core requirements${trackMatches ? ' and match an open track role' : ''}.'
+              : 'High-growth opportunity on $title to gain hands-on experience with ${stack.take(3).join(', ')} in a real collaborative squad.',
           source: MatchSource.fallback,
           learningTips: [
             for (final m in missing.take(3))

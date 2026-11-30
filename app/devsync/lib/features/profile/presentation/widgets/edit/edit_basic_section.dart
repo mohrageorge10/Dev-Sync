@@ -1,7 +1,11 @@
+import 'package:devsync/core/di/service_locator.dart';
+import 'package:devsync/core/services/ai/n8n_ai_service.dart';
+import 'package:devsync/core/shared/feedback/app_feedback.dart';
 import 'package:devsync/core/shared/input_fields/app_input_field.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/features/profile/presentation/cubit/profile_controller.dart';
+import 'package:devsync/features/profile/presentation/widgets/basic/country_language_fields.dart';
 import 'package:devsync/features/profile/presentation/widgets/basic/profile_avatar_picker.dart';
 import 'package:devsync/features/profile/presentation/widgets/profile_field_decoration.dart';
 import 'package:devsync/features/profile/presentation/widgets/profile_section_label.dart';
@@ -84,10 +88,21 @@ class EditBasicSection extends StatelessWidget {
               style: AppStyles.body11Medium(context, color: c.success),
             ),
           ),
-        ProfileSectionLabel(
-          'Short bio',
-          trailing: '${profile.bio.length} / 500',
-          icon: Icons.notes_rounded,
+        Row(
+          children: [
+            Expanded(
+              child: ProfileSectionLabel(
+                'Short bio',
+                trailing: '${profile.bio.length} / 500',
+                icon: Icons.notes_rounded,
+              ),
+            ),
+            const SizedBox(width: 8),
+            _AiBioButton(
+              profile: profile,
+              bioController: bioController,
+            ),
+          ],
         ),
         TextField(
           controller: bioController,
@@ -101,7 +116,77 @@ class EditBasicSection extends StatelessWidget {
             hintText: 'Tell teammates what you build and enjoy working on…',
           ),
         ),
+        CountryLanguageFields(profile: profile, showIcons: true),
       ],
+    );
+  }
+}
+
+// Compact button that polishes the user's bio via n8n Gemini AI.
+class _AiBioButton extends StatefulWidget {
+  const _AiBioButton({required this.profile, required this.bioController});
+
+  final ProfileController profile;
+  final TextEditingController bioController;
+
+  @override
+  State<_AiBioButton> createState() => _AiBioButtonState();
+}
+
+class _AiBioButtonState extends State<_AiBioButton> {
+  bool _loading = false;
+
+  Future<void> _improve() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    final p = widget.profile;
+    final improved = await ServiceLocator.get<N8nAiService>().enhanceProfileBio(
+      profile: {
+        'name': p.displayName,
+        'track': p.track ?? '',
+        'level': p.level ?? '',
+        'currentBio': widget.bioController.text.trim(),
+        'skills': [
+          ...p.languages.keys,
+          ...p.frameworks,
+          ...p.customSkills,
+        ].take(8).toList(),
+      },
+    );
+    if (!mounted) return;
+    setState(() => _loading = false);
+    widget.bioController.text = improved;
+    p.setBasic(bioText: improved);
+    AppFeedback.show(
+      context,
+      message: 'Bio improved with AI!',
+      type: AppFeedbackType.success,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.colors;
+    return TextButton.icon(
+      onPressed: _loading ? null : _improve,
+      style: TextButton.styleFrom(
+        backgroundColor: c.subtleBlueSurface,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+        minimumSize: Size.zero,
+        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+      icon: _loading
+          ? const SizedBox(
+              width: 13,
+              height: 13,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            )
+          : Icon(Icons.auto_awesome_rounded, size: 14, color: c.primary),
+      label: Text(
+        _loading ? 'Polishing...' : 'Improve with AI',
+        style: AppStyles.body11Bold(context, color: c.primary),
+      ),
     );
   }
 }

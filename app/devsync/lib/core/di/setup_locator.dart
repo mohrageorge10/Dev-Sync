@@ -2,6 +2,7 @@ import 'package:devsync/app_bootstrap.dart';
 import 'package:devsync/core/di/service_locator.dart';
 import 'package:devsync/core/networking/api/api_consumer.dart';
 import 'package:devsync/core/networking/api/dio_consumer.dart';
+import 'package:devsync/core/services/ai/n8n_ai_service.dart';
 import 'package:devsync/core/services/cloudinary/cloudinary_service.dart';
 import 'package:devsync/core/services/firebase/firebase_auth_service.dart';
 import 'package:devsync/core/services/firebase/firestore_service.dart';
@@ -170,6 +171,11 @@ void setupLocator() {
       localNotifications: ServiceLocator.get<LocalNotificationsService>(),
       navigatorKey: appNavigatorKey,
     ),
+  );
+
+  // n8n AI Service (Project Planner & AI Matching Engine)
+  ServiceLocator.registerLazySingleton<N8nAiService>(
+    () => N8nAiService(dio: ServiceLocator.get<Dio>()),
   );
 
   // AI Match Repositories & Cubits (real Firestore data only)

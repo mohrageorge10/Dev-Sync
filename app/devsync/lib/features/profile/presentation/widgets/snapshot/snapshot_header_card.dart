@@ -4,6 +4,7 @@ import 'package:devsync/core/shared/feedback/app_feedback.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/features/profile/presentation/cubit/profile_controller.dart';
+import 'package:devsync/features/profile/presentation/widgets/basic/country_language_fields.dart';
 import 'package:devsync/features/profile/presentation/widgets/profile_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -111,6 +112,44 @@ class SnapshotHeaderCard extends StatelessWidget {
                           AppLevelBadge(level: profile.level!, compact: true),
                       ],
                     ),
+                    if (profile.country.trim().isNotEmpty ||
+                        profile.nativeLanguage.trim().isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 4,
+                        children: [
+                          if (profile.country.trim().isNotEmpty)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                CountryFlagIcon(country: profile.country),
+                                const SizedBox(width: 5),
+                                Text(
+                                  profile.country.trim(),
+                                  style: AppStyles.body11Secondary(context),
+                                ),
+                              ],
+                            ),
+                          if (profile.nativeLanguage.trim().isNotEmpty)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.translate_rounded,
+                                  size: 13,
+                                  color: c.textSecondary,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  profile.nativeLanguage.trim(),
+                                  style: AppStyles.body11Secondary(context),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -131,7 +170,7 @@ class SnapshotHeaderCard extends StatelessWidget {
               ),
             ),
           ],
-          if (profile.completion < 100) ...[
+          if (profile.completion < 70) ...[
             const SizedBox(height: 14),
             InkWell(
               borderRadius: BorderRadius.circular(10),
