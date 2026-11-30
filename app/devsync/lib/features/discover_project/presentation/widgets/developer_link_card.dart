@@ -58,6 +58,7 @@ class DeveloperLinkCard extends StatelessWidget {
             skills: developer.skills,
             avatarUrl: developer.imageUrl ?? '',
             githubConnected: developer.hasGithub,
+            isPro: developer.isPro,
             matchPercent: developer.matchPercent,
             matchReason: developer.bio,
             onMatchTap: () => _showMatchReasons(context),

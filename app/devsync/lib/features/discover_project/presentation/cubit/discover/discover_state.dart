@@ -23,6 +23,7 @@ class DiscoverState extends Equatable {
     this.allProjects = const [],
     this.allDevelopers = const [],
     this.appliedProjectIds = const {},
+    this.joinedProjectIds = const {},
     this.savedProjectIds = const {},
     this.savedDeveloperIds = const {},
     this.invitedDeveloperIds = const {},
@@ -45,6 +46,7 @@ class DiscoverState extends Equatable {
   final List<ProjectModel> allProjects;
   final List<DeveloperModel> allDevelopers;
   final Set<String> appliedProjectIds;
+  final Set<String> joinedProjectIds;
   final Set<String> savedProjectIds;
   final Set<String> savedDeveloperIds;
   final Set<String> invitedDeveloperIds;
@@ -61,11 +63,14 @@ class DiscoverState extends Equatable {
 
   bool get isProjectsTab => tab == 0;
 
-  // Check if current user can apply to a project (not owner + open + matches track or skills).
+  // Check if current user can apply to a project (not owner, not already joined, open, matches track/skills).
   bool canApplyTo(ProjectModel project) {
     if (currentUserId != null &&
         currentUserId!.isNotEmpty &&
         project.ownerId == currentUserId) {
+      return false;
+    }
+    if (joinedProjectIds.contains(project.id)) {
       return false;
     }
     return project.isEligibleFor(
@@ -154,6 +159,7 @@ class DiscoverState extends Equatable {
 
   bool isProjectSaved(String id) => savedProjectIds.contains(id);
   bool isProjectApplied(String id) => appliedProjectIds.contains(id);
+  bool isProjectJoined(String id) => joinedProjectIds.contains(id);
   bool isDeveloperSaved(String id) => savedDeveloperIds.contains(id);
   bool isDeveloperInvited(String id) => invitedDeveloperIds.contains(id);
 
@@ -205,6 +211,7 @@ class DiscoverState extends Equatable {
     List<ProjectModel>? allProjects,
     List<DeveloperModel>? allDevelopers,
     Set<String>? appliedProjectIds,
+    Set<String>? joinedProjectIds,
     Set<String>? savedProjectIds,
     Set<String>? savedDeveloperIds,
     Set<String>? invitedDeveloperIds,
@@ -226,6 +233,7 @@ class DiscoverState extends Equatable {
     allProjects: allProjects ?? this.allProjects,
     allDevelopers: allDevelopers ?? this.allDevelopers,
     appliedProjectIds: appliedProjectIds ?? this.appliedProjectIds,
+    joinedProjectIds: joinedProjectIds ?? this.joinedProjectIds,
     savedProjectIds: savedProjectIds ?? this.savedProjectIds,
     savedDeveloperIds: savedDeveloperIds ?? this.savedDeveloperIds,
     invitedDeveloperIds: invitedDeveloperIds ?? this.invitedDeveloperIds,
@@ -250,6 +258,7 @@ class DiscoverState extends Equatable {
     allProjects,
     allDevelopers,
     appliedProjectIds,
+    joinedProjectIds,
     savedProjectIds,
     savedDeveloperIds,
     invitedDeveloperIds,

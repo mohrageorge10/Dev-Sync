@@ -4,6 +4,7 @@ import 'package:devsync/core/services/ai/n8n_ai_service.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/features/chat/data/models/chat_message.dart';
+import 'package:devsync/features/subscription/presentation/cubit/subscription_cubit.dart';
 import 'package:flutter/material.dart';
 
 // Opens a bottom sheet summarizing unread messages in a team or community chat.
@@ -11,7 +12,12 @@ Future<void> showAiChatSummarySheet(
   BuildContext context, {
   required String roomName,
   required List<ChatMessage> unreadMessages,
-}) {
+}) async {
+  if (ServiceLocator.isRegistered<SubscriptionCubit>()) {
+    final allowed = await ServiceLocator.get<SubscriptionCubit>()
+        .guardAiFeature(context, featureName: 'AI Chat Summary');
+    if (!allowed || !context.mounted) return;
+  }
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,

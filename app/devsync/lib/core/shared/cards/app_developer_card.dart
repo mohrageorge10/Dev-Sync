@@ -1,6 +1,7 @@
 import 'package:devsync/core/shared/glass/app_glass.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
+import 'package:devsync/features/subscription/presentation/widgets/pro_badge.dart';
 import 'package:flutter/material.dart';
 
 // Compact developer profile card.
@@ -13,6 +14,7 @@ class DeveloperProfileCard extends StatelessWidget {
     required this.skills,
     required this.avatarUrl,
     this.githubConnected = false,
+    this.isPro = false,
     this.matchPercent,
     this.matchReason,
     this.onMatchTap,
@@ -21,6 +23,7 @@ class DeveloperProfileCard extends StatelessWidget {
   final String name, username, title, avatarUrl;
   final List<String> skills;
   final bool githubConnected;
+  final bool isPro;
   final int? matchPercent;
   final String? matchReason;
   final VoidCallback? onMatchTap;
@@ -57,11 +60,21 @@ class DeveloperProfileCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppStyles.title15Bold(context),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppStyles.title15Bold(context),
+                          ),
+                        ),
+                        if (isPro) ...[
+                          const SizedBox(width: 6),
+                          const ProBadge(),
+                        ],
+                      ],
                     ),
                     Text(
                       title,

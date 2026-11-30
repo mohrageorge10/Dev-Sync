@@ -36,6 +36,7 @@ class DiscoverCubit extends Cubit<DiscoverState> {
   StreamSubscription<List<DeveloperModel>>? _devsSub;
   StreamSubscription<Set<String>>? _savedSub;
   StreamSubscription<Set<String>>? _appliedSub;
+  StreamSubscription<Set<String>>? _joinedSub;
 
   // Load user summary, projects, developers, and saved IDs from Firestore.
   Future<void> loadData() async {
@@ -49,6 +50,7 @@ class DiscoverCubit extends Cubit<DiscoverState> {
         repo.fetchDevelopers(),
         repo.fetchSavedIds(),
         repo.fetchAppliedProjectIds(),
+        repo.fetchJoinedProjectIds(),
         repo.fetchInvitedDeveloperIds(),
       ]);
       if (isClosed) return;
@@ -65,7 +67,8 @@ class DiscoverCubit extends Cubit<DiscoverState> {
       final devs = results[2] as List<dynamic>;
       final saved = results[3] as Set<String>;
       final applied = results[4] as Set<String>;
-      final invited = results[5] as Set<String>;
+      final joined = results[5] as Set<String>;
+      final invited = results[6] as Set<String>;
 
       emit(
         state.copyWith(
@@ -81,6 +84,7 @@ class DiscoverCubit extends Cubit<DiscoverState> {
           savedProjectIds: saved,
           savedDeveloperIds: saved,
           appliedProjectIds: applied,
+          joinedProjectIds: joined,
           invitedDeveloperIds: invited,
         ),
       );
@@ -123,6 +127,13 @@ class DiscoverCubit extends Cubit<DiscoverState> {
         emit(state.copyWith(appliedProjectIds: applied));
       });
     }, onError: (_) {});
+
+    _joinedSub = repo.watchJoinedProjectIds().listen((joined) {
+      Timer.run(() {
+        if (isClosed) return;
+        emit(state.copyWith(joinedProjectIds: joined));
+      });
+    }, onError: (_) {});
   }
 
   void _cancelStreams() {
@@ -134,6 +145,8 @@ class DiscoverCubit extends Cubit<DiscoverState> {
     _savedSub = null;
     _appliedSub?.cancel();
     _appliedSub = null;
+    _joinedSub?.cancel();
+    _joinedSub = null;
   }
 
   // Reset user-scoped state and cancel real-time streams on sign-out.

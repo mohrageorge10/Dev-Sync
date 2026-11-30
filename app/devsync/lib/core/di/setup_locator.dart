@@ -26,6 +26,8 @@ import 'package:devsync/features/notifications/data/repositories/notifications_r
 import 'package:devsync/features/profile/data/repositories/profile_repository.dart';
 import 'package:devsync/features/profile/presentation/cubit/profile_controller.dart';
 import 'package:devsync/features/settings/data/repositories/settings_repository.dart';
+import 'package:devsync/features/subscription/data/repositories/subscription_repository.dart';
+import 'package:devsync/features/subscription/presentation/cubit/subscription_cubit.dart';
 import 'package:dio/dio.dart';
 
 void setupLocator() {
@@ -176,6 +178,19 @@ void setupLocator() {
   // n8n AI Service (Project Planner & AI Matching Engine)
   ServiceLocator.registerLazySingleton<N8nAiService>(
     () => N8nAiService(dio: ServiceLocator.get<Dio>()),
+  );
+
+  // Free / Pro Subscription Repository & Global Cubit
+  ServiceLocator.registerLazySingleton<SubscriptionRepository>(
+    () => SubscriptionRepository(
+      firestoreService: ServiceLocator.get<FirestoreService>(),
+      authService: ServiceLocator.get<FirebaseAuthService>(),
+    ),
+  );
+  ServiceLocator.registerLazySingleton<SubscriptionCubit>(
+    () => SubscriptionCubit(
+      repository: ServiceLocator.get<SubscriptionRepository>(),
+    ),
   );
 
   // AI Match Repositories & Cubits (real Firestore data only)
