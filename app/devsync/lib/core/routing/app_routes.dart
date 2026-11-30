@@ -62,4 +62,5 @@ class AppRoutes {
   static const String saved = '/saved';
   static const String settings = '/settings';
   static const String notifications = '/notifications';
+  static const String upgradePro = '/upgrade-pro';
 }

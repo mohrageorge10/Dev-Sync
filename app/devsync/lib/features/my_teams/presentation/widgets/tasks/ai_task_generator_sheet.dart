@@ -5,6 +5,8 @@ import 'package:devsync/core/shared/buttons/app_primary_button.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/features/my_teams/data/models/models.dart';
+import 'package:devsync/features/subscription/presentation/cubit/subscription_cubit.dart';
+import 'package:devsync/features/subscription/presentation/widgets/pro_badge.dart';
 import 'package:flutter/material.dart';
 
 // Opens a bottom sheet that generates sprint tasks via n8n Gemini AI.
@@ -42,6 +44,11 @@ class _AiTaskGeneratorSheetState extends State<_AiTaskGeneratorSheet> {
   }
 
   Future<void> _generate() async {
+    if (ServiceLocator.isRegistered<SubscriptionCubit>()) {
+      final allowed = await ServiceLocator.get<SubscriptionCubit>()
+          .guardAiFeature(context, featureName: 'AI Sprint Tasks');
+      if (!allowed || !mounted) return;
+    }
     setState(() {
       _loading = true;
       _tasks = const [];
@@ -94,6 +101,10 @@ class _AiTaskGeneratorSheetState extends State<_AiTaskGeneratorSheet> {
                 color: c.border,
                 borderRadius: BorderRadius.circular(2),
               ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(18, 12, 18, 0),
+              child: AiQuotaBanner(),
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(18, 14, 14, 10),

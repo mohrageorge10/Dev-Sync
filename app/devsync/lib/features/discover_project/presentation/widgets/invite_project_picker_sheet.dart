@@ -8,6 +8,7 @@ import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/features/discover_project/data/model/developer_model.dart';
 import 'package:devsync/features/discover_project/data/model/project_model.dart';
+import 'package:devsync/features/subscription/presentation/cubit/subscription_cubit.dart';
 import 'package:flutter/material.dart';
 
 // Bottom sheet allowing owners to evaluate a developer with AI and invite them to a project.
@@ -62,6 +63,11 @@ class _InviteProjectPickerSheetState extends State<InviteProjectPickerSheet> {
 
   Future<void> _analyzeFit(ProjectModel project) async {
     if (_analyzingProjectId != null) return;
+    if (ServiceLocator.isRegistered<SubscriptionCubit>()) {
+      final allowed = await ServiceLocator.get<SubscriptionCubit>()
+          .guardAiFeature(context, featureName: 'AI Candidate Fit');
+      if (!allowed || !mounted) return;
+    }
     setState(() => _analyzingProjectId = project.id);
     final d = widget.developer;
     final fit = await ServiceLocator.get<N8nAiService>().analyzeCandidateFit(

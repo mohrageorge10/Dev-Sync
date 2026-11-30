@@ -9,7 +9,11 @@ import 'package:devsync/core/theme/theme_controller.dart';
 import 'package:devsync/features/settings/data/models/user_settings.dart';
 import 'package:devsync/features/settings/data/repositories/settings_repository.dart';
 import 'package:devsync/features/settings/presentation/widgets/settings_dialogs.dart';
+import 'package:devsync/features/subscription/data/models/subscription_model.dart';
+import 'package:devsync/features/subscription/presentation/cubit/subscription_cubit.dart';
+import 'package:devsync/features/subscription/presentation/widgets/pro_badge.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 // Full App Settings screen (Appearance, Security, Privacy, Notifications, Legal & Account).
 class SettingsScreen extends StatefulWidget {
@@ -92,6 +96,47 @@ class _SettingsScreenState extends State<SettingsScreen> {
               return ListView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 36),
                 children: [
+                  if (ServiceLocator.isRegistered<SubscriptionCubit>()) ...[
+                    const _SettingsSectionHeader('SUBSCRIPTION & PLAN'),
+                    GlassContainer(
+                      borderRadius: 18,
+                      child: BlocBuilder<SubscriptionCubit, SubscriptionModel>(
+                        bloc: ServiceLocator.get<SubscriptionCubit>(),
+                        builder: (ctx, sub) => ListTile(
+                          leading: _SettingIcon(
+                            icon: Icons.workspace_premium_rounded,
+                            color: c.primary,
+                          ),
+                          title: Row(
+                            children: [
+                              Text(
+                                sub.planLabel,
+                                style: AppStyles.body14Bold(ctx),
+                              ),
+                              if (sub.isPro) ...[
+                                const SizedBox(width: 6),
+                                const ProBadge(),
+                              ],
+                            ],
+                          ),
+                          subtitle: Text(
+                            sub.isPro
+                                ? 'Unlimited AI, projects & priority discovery'
+                                : '${sub.remainingAiCredits}/${SubscriptionModel.freeAiDailyLimit} free AI credits left today • Tap to upgrade',
+                            style: AppStyles.body12Secondary(ctx),
+                          ),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            color: c.textSecondary,
+                          ),
+                          onTap: () => Navigator.of(
+                            ctx,
+                          ).pushNamed(AppRoutes.upgradePro),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                  ],
                   const _SettingsSectionHeader('APPEARANCE'),
                   GlassContainer(
                     borderRadius: 18,

@@ -53,6 +53,7 @@ class DeveloperModel {
     this.publicId,
     this.imageUrl,
     this.hasGithub = false,
+    this.isPro = false,
     required this.role,
     required this.level,
     required this.skills,
@@ -186,12 +187,19 @@ class DeveloperModel {
     final realCommits = ghAnalysis?.commits ?? 0;
     final realPrs = ghAnalysis?.prsMerged ?? 0;
 
+    final rawSub = map['subscription'];
+    final isPro =
+        map['isPro'] == true ||
+        (rawSub is Map &&
+            (rawSub['plan'] ?? '').toString().toLowerCase() == 'pro');
+
     return DeveloperModel(
       id: id,
       name: (map[FirebaseConstants.fieldName] ?? 'Developer').toString(),
       publicId: handle,
       imageUrl: (photo != null && photo.isNotEmpty) ? photo : null,
       hasGithub: hasGithub,
+      isPro: isPro,
       role: roleLabel,
       level: level.label,
       skills: skills,
@@ -240,6 +248,7 @@ class DeveloperModel {
   final String? publicId;
   final String? imageUrl;
   final bool hasGithub;
+  final bool isPro;
   final String role;
   final String country;
   final String nativeLanguage;

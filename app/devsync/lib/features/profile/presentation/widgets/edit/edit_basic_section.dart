@@ -9,6 +9,7 @@ import 'package:devsync/features/profile/presentation/widgets/basic/country_lang
 import 'package:devsync/features/profile/presentation/widgets/basic/profile_avatar_picker.dart';
 import 'package:devsync/features/profile/presentation/widgets/profile_field_decoration.dart';
 import 'package:devsync/features/profile/presentation/widgets/profile_section_label.dart';
+import 'package:devsync/features/subscription/presentation/cubit/subscription_cubit.dart';
 import 'package:flutter/material.dart';
 
 // Basic info form section for the standalone Edit Profile screen.
@@ -138,6 +139,11 @@ class _AiBioButtonState extends State<_AiBioButton> {
 
   Future<void> _improve() async {
     if (_loading) return;
+    if (ServiceLocator.isRegistered<SubscriptionCubit>()) {
+      final allowed = await ServiceLocator.get<SubscriptionCubit>()
+          .guardAiFeature(context, featureName: 'AI Bio Enhancer');
+      if (!allowed || !mounted) return;
+    }
     setState(() => _loading = true);
     final p = widget.profile;
     final improved = await ServiceLocator.get<N8nAiService>().enhanceProfileBio(

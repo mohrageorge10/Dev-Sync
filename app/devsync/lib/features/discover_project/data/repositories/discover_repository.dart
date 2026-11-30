@@ -181,7 +181,10 @@ class DiscoverRepository {
           .where((d) => (d['id'] ?? d[FirebaseConstants.fieldUid]) != uid)
           .map((d) => DeveloperModel.fromFirestore(d, currentUser: me))
           .toList();
-      list.sort((a, b) => b.matchPercent.compareTo(a.matchPercent));
+      list.sort((a, b) {
+        if (a.isPro != b.isPro) return a.isPro ? -1 : 1;
+        return b.matchPercent.compareTo(a.matchPercent);
+      });
       return list;
     } catch (_) {
       return const [];
@@ -488,7 +491,10 @@ class DiscoverRepository {
               .map((d) => DeveloperModel.fromFirestore(d, currentUser: me))
               .where((dev) => dev.openToCollaborate)
               .toList();
-          list.sort((a, b) => b.matchPercent.compareTo(a.matchPercent));
+          list.sort((a, b) {
+        if (a.isPro != b.isPro) return a.isPro ? -1 : 1;
+        return b.matchPercent.compareTo(a.matchPercent);
+      });
           return list;
         });
   }
@@ -544,6 +550,49 @@ class DiscoverRepository {
               .where((id) => id.isNotEmpty)
               .toSet(),
         );
+  }
+
+  // Real-time stream of project IDs the current user has already joined via teams.
+  Stream<Set<String>> watchJoinedProjectIds() {
+    final uid = _auth.currentUserId;
+    if (uid == null) return const Stream.empty();
+    return _firestore
+        .collectionStream(
+          collectionPath: FirebaseConstants.teamsCollection,
+          queryBuilder: (q) =>
+              q.where(FirebaseConstants.fieldMemberIds, arrayContains: uid),
+        )
+        .map(
+          (docs) => docs
+              .map(
+                (d) => (d[FirebaseConstants.fieldProjectId] ?? d['id'] ?? '')
+                    .toString(),
+              )
+              .where((id) => id.isNotEmpty)
+              .toSet(),
+        );
+  }
+
+  // Fetch project IDs the current user has already joined via teams.
+  Future<Set<String>> fetchJoinedProjectIds() async {
+    final uid = _auth.currentUserId;
+    if (uid == null) return const {};
+    try {
+      final docs = await _firestore.getCollection(
+        collectionPath: FirebaseConstants.teamsCollection,
+        queryBuilder: (q) =>
+            q.where(FirebaseConstants.fieldMemberIds, arrayContains: uid),
+      );
+      return docs
+          .map(
+            (d) => (d[FirebaseConstants.fieldProjectId] ?? d['id'] ?? '')
+                .toString(),
+          )
+          .where((id) => id.isNotEmpty)
+          .toSet();
+    } catch (_) {
+      return const {};
+    }
   }
 
   // Fetch saved project and developer IDs for current user.

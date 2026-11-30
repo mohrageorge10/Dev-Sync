@@ -3,6 +3,7 @@ import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/features/discover_project/data/model/developer_model.dart';
 import 'package:devsync/features/profile/presentation/widgets/basic/country_language_fields.dart';
+import 'package:devsync/features/subscription/presentation/widgets/pro_badge.dart';
 import 'package:flutter/material.dart';
 
 // Developer summary card with avatar, bio, and metrics.
@@ -94,6 +95,10 @@ class ProfileSummaryCard extends StatelessWidget {
                         if (d.hasGithub) ...[
                           const SizedBox(width: 4),
                           Icon(Icons.verified, color: c.primary, size: 16),
+                        ],
+                        if (d.isPro) ...[
+                          const SizedBox(width: 6),
+                          const ProBadge(),
                         ],
                       ],
                     ),

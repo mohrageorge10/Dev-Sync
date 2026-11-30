@@ -11,6 +11,8 @@ import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/core/utils/devsync_enums.dart';
 import 'package:devsync/features/create_project/data/model/track_catalog.dart';
+import 'package:devsync/features/subscription/presentation/cubit/subscription_cubit.dart';
+import 'package:devsync/features/subscription/presentation/widgets/pro_badge.dart';
 import 'package:flutter/material.dart';
 
 // Opens the AI Project Planner sheet and returns the chosen plan.
@@ -90,6 +92,11 @@ class _AiProjectPlannerSheetState extends State<_AiProjectPlannerSheet> {
       );
       return;
     }
+    if (ServiceLocator.isRegistered<SubscriptionCubit>()) {
+      final allowed = await ServiceLocator.get<SubscriptionCubit>()
+          .guardAiFeature(context, featureName: 'AI Project Planner');
+      if (!allowed || !mounted) return;
+    }
     setState(() {
       _loading = true;
       _plan = null;
@@ -139,6 +146,8 @@ class _AiProjectPlannerSheetState extends State<_AiProjectPlannerSheet> {
                 ),
               ),
               const SizedBox(height: 14),
+              const AiQuotaBanner(),
+              const SizedBox(height: 10),
               Row(
                 children: [
                   Container(

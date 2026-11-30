@@ -5,6 +5,7 @@ import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/features/discover_project/data/model/project_model.dart';
 import 'package:devsync/features/profile/presentation/cubit/profile_controller.dart';
+import 'package:devsync/features/subscription/presentation/cubit/subscription_cubit.dart';
 import 'package:flutter/material.dart';
 
 // Opens a join-request sheet with an AI Pitch Writer button.
@@ -41,6 +42,11 @@ class _ApplyProjectSheetState extends State<_ApplyProjectSheet> {
 
   Future<void> _writeWithAi() async {
     if (_generating) return;
+    if (ServiceLocator.isRegistered<SubscriptionCubit>()) {
+      final allowed = await ServiceLocator.get<SubscriptionCubit>()
+          .guardAiFeature(context, featureName: 'AI Pitch Writer');
+      if (!allowed || !mounted) return;
+    }
     setState(() => _generating = true);
     final profile = ServiceLocator.isRegistered<ProfileController>()
         ? ServiceLocator.get<ProfileController>()

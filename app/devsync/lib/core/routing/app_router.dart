@@ -58,6 +58,7 @@ import 'package:devsync/features/profile/presentation/screens/project_interests_
 import 'package:devsync/features/profile/presentation/screens/skills_expertise_screen.dart';
 import 'package:devsync/features/profile/presentation/screens/technical_profile_screen.dart';
 import 'package:devsync/features/settings/presentation/screens/settings_screen.dart';
+import 'package:devsync/features/subscription/presentation/screens/upgrade_pro_screen.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -381,6 +382,15 @@ class AppRouter {
       case AppRoutes.notifications:
         return AppPageRoute(
           builder: (_) => const NotificationsScreen(),
+          settings: settings,
+        );
+
+      case AppRoutes.upgradePro:
+        final reason = settings.arguments is String
+            ? settings.arguments as String
+            : null;
+        return AppPageRoute(
+          builder: (_) => UpgradeProScreen(reasonMessage: reason),
           settings: settings,
         );
 

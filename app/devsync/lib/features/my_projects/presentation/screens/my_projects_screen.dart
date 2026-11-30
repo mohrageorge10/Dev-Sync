@@ -3,6 +3,7 @@ import 'package:devsync/core/animations/app_shimmer.dart';
 import 'package:devsync/core/di/service_locator.dart';
 import 'package:devsync/core/routing/app_router.dart';
 import 'package:devsync/core/routing/app_routes.dart';
+import 'package:devsync/features/subscription/presentation/cubit/subscription_cubit.dart';
 import 'package:devsync/core/shared/app_bar/custom_app_bar.dart';
 import 'package:devsync/core/shared/app_bar/devsync_logo.dart';
 import 'package:devsync/core/shared/feedback/app_feedback.dart';
@@ -151,6 +152,15 @@ class MyProjectsScreen extends StatelessWidget {
                         child: AppButton(
                           label: '+ Create New Project',
                           onPressed: () async {
+                            final ownedActive =
+                                data.ongoing.where((p) => p.isOwner).length;
+                            if (ServiceLocator.isRegistered<
+                                SubscriptionCubit>()) {
+                              final allowed =
+                                  await ServiceLocator.get<SubscriptionCubit>()
+                                      .guardCreateProject(context, ownedActive);
+                              if (!allowed || !context.mounted) return;
+                            }
                             await Navigator.of(context)
                                 .pushNamed(AppRoutes.createProject);
                             if (context.mounted) cubit.loadData();
