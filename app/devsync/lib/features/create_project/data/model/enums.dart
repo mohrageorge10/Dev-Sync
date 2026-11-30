@@ -73,9 +73,38 @@ extension UserTrackX on UserTrack {
   static UserTrack fromName(
     String? raw, {
     UserTrack fallback = UserTrack.mobile,
-  }) =>
-      UserTrack.values.firstWhere(
-        (t) => t.name == raw?.toLowerCase(),
-        orElse: () => fallback,
-      );
+  }) {
+    final clean = (raw ?? '')
+        .trim()
+        .toLowerCase()
+        .replaceAll(RegExp(r'[^a-z]'), '');
+    if (clean.isEmpty) return fallback;
+    for (final t in UserTrack.values) {
+      if (t.name == clean) return t;
+    }
+    if (clean.contains('ui') || clean.contains('ux') || clean.contains('design')) {
+      return UserTrack.uiux;
+    }
+    if (clean.contains('mobile') ||
+        clean.contains('flutter') ||
+        clean.contains('android') ||
+        clean.contains('ios')) {
+      return UserTrack.mobile;
+    }
+    if (clean.contains('front') || clean.contains('web')) {
+      return UserTrack.web;
+    }
+    if (clean.contains('back') || clean.contains('server')) {
+      return UserTrack.backend;
+    }
+    if (clean.contains('ai') || clean.contains('ml') || clean.contains('machine')) {
+      return UserTrack.ai;
+    }
+    if (clean.contains('data')) return UserTrack.data;
+    if (clean.contains('devops') || clean.contains('cloud')) {
+      return UserTrack.devops;
+    }
+    if (clean.contains('qa') || clean.contains('test')) return UserTrack.qa;
+    return fallback;
+  }
 }

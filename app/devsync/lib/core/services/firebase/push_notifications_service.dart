@@ -9,6 +9,7 @@ import 'package:devsync/core/services/firebase/local_notifications_service.dart'
 import 'package:devsync/core/shared/feedback/app_feedback.dart';
 import 'package:devsync/features/notifications/data/models/app_notification.dart';
 import 'package:devsync/features/notifications/data/repositories/notifications_repository.dart';
+import 'package:devsync/features/notifications/presentation/utils/notification_navigator.dart';
 import 'package:devsync/firebase_options.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -96,7 +97,11 @@ class PushNotificationsService {
           _presentForegroundNotification(
             title: n.title,
             body: n.body,
-            targetRoute: n.targetRoute,
+            payload: NotificationNavigator.encodePayload(
+              type: n.type.name,
+              targetId: n.targetId,
+              targetRoute: n.targetRoute,
+            ),
           );
         }
       }
@@ -177,7 +182,7 @@ class PushNotificationsService {
   void _presentForegroundNotification({
     required String title,
     required String body,
-    String targetRoute = '',
+    String payload = '',
   }) {
     if (title.isEmpty && body.isEmpty) return;
     if (LocalNotificationsService.isSupportedPlatform) {
@@ -185,7 +190,7 @@ class PushNotificationsService {
         _localNotifications.show(
           title: title,
           body: body,
-          payload: targetRoute,
+          payload: payload,
         ),
       );
       return;
@@ -205,18 +210,29 @@ class PushNotificationsService {
         message.notification?.title ?? message.data['title']?.toString() ?? '';
     final body =
         message.notification?.body ?? message.data['body']?.toString() ?? '';
-    final route = (message.data['targetRoute'] ?? '').toString().trim();
+    final payload = NotificationNavigator.encodePayload(
+      type: (message.data['type'] ?? '').toString().trim(),
+      targetId: (message.data['targetId'] ?? '').toString().trim(),
+      targetRoute: (message.data['targetRoute'] ?? AppRoutes.notifications)
+          .toString()
+          .trim(),
+    );
     _presentForegroundNotification(
       title: title,
       body: body,
-      targetRoute: route,
+      payload: payload,
     );
   }
 
   void _onMessageOpened(RemoteMessage message) {
-    final route = (message.data['targetRoute'] ?? '').toString().trim();
-    final target = route.isNotEmpty ? route : AppRoutes.notifications;
-    navigatorKey.currentState?.pushNamed(target);
+    final payload = NotificationNavigator.encodePayload(
+      type: (message.data['type'] ?? '').toString().trim(),
+      targetId: (message.data['targetId'] ?? '').toString().trim(),
+      targetRoute: (message.data['targetRoute'] ?? AppRoutes.notifications)
+          .toString()
+          .trim(),
+    );
+    NotificationNavigator.openFromPayload(navigatorKey.currentState, payload);
   }
 
   void dispose() {

@@ -1,4 +1,4 @@
-import 'package:devsync/core/routing/app_routes.dart';
+import 'package:devsync/features/notifications/presentation/utils/notification_navigator.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
@@ -138,8 +138,9 @@ class LocalNotificationsService {
   }
 
   void _onNotificationTap(NotificationResponse response) {
-    final route = (response.payload ?? '').trim();
-    final target = route.isNotEmpty ? route : AppRoutes.notifications;
-    navigatorKey.currentState?.pushNamed(target);
+    NotificationNavigator.openFromPayload(
+      navigatorKey.currentState,
+      response.payload,
+    );
   }
 }

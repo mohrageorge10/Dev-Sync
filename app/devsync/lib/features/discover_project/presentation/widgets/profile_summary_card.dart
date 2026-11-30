@@ -2,6 +2,7 @@ import 'package:devsync/core/shared/badges/app_level_badge.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/features/discover_project/data/model/developer_model.dart';
+import 'package:devsync/features/profile/presentation/widgets/basic/country_language_fields.dart';
 import 'package:flutter/material.dart';
 
 // Developer summary card with avatar, bio, and metrics.
@@ -121,6 +122,43 @@ class ProfileSummaryCard extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if (d.country.isNotEmpty || d.nativeLanguage.isNotEmpty) ...[
+                      const SizedBox(height: 5),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 4,
+                        children: [
+                          if (d.country.isNotEmpty)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                CountryFlagIcon(country: d.country),
+                                const SizedBox(width: 5),
+                                Text(
+                                  d.country,
+                                  style: AppStyles.body11Secondary(context),
+                                ),
+                              ],
+                            ),
+                          if (d.nativeLanguage.isNotEmpty)
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(
+                                  Icons.translate_rounded,
+                                  size: 13,
+                                  color: c.textSecondary,
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  d.nativeLanguage,
+                                  style: AppStyles.body11Secondary(context),
+                                ),
+                              ],
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),

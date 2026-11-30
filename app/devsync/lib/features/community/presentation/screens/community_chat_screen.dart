@@ -6,6 +6,7 @@ import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/features/chat/data/models/chat_message.dart';
 import 'package:devsync/features/chat/presentation/screens/chat_media_gallery_screen.dart';
+import 'package:devsync/features/chat/presentation/widgets/ai_chat_summary_sheet.dart';
 import 'package:devsync/features/chat/presentation/widgets/chat_input_bar.dart';
 import 'package:devsync/features/chat/presentation/widgets/chat_message_bubble.dart';
 import 'package:devsync/features/chat/presentation/widgets/chat_wallpaper_background.dart';
@@ -37,6 +38,8 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
   final Map<String, GlobalKey> _messageKeys = {};
   final List<String> _pendingMentionIds = [];
   final Set<String> _seenMessageIds = {};
+  List<ChatMessage> _unreadSnapshot = const [];
+  bool _capturedInitialUnread = false;
 
   late bool _isJoined;
   ChatMessage? _replyingTo;
@@ -231,6 +234,25 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
             ),
             actions: [
               IconButton(
+                tooltip: _unreadSnapshot.length >= 10
+                    ? 'Summarize ${_unreadSnapshot.length} unread messages'
+                    : 'AI Summary unlocks at 10+ unread messages',
+                icon: Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 20,
+                  color: _unreadSnapshot.length >= 10
+                      ? c.primary
+                      : c.textSecondary.withValues(alpha: 0.4),
+                ),
+                onPressed: _unreadSnapshot.length >= 10
+                    ? () => showAiChatSummarySheet(
+                        context,
+                        roomName: widget.community.name,
+                        unreadMessages: _unreadSnapshot,
+                      )
+                    : null,
+              ),
+              IconButton(
                 tooltip: 'Media & Files',
                 icon: Icon(
                   Icons.perm_media_outlined,
@@ -335,6 +357,25 @@ class _CommunityChatScreenState extends State<CommunityChatScreen> {
                         (id) =>
                             !messages.any((m) => m.id == id && !m.isDeleted),
                       );
+
+                      if (!_capturedInitialUnread) {
+                        _capturedInitialUnread = true;
+                        final unread = messages
+                            .where(
+                              (m) =>
+                                  !m.isDeleted &&
+                                  m.senderId != myUid &&
+                                  !m.readBy.contains(myUid),
+                            )
+                            .toList();
+                        if (unread.isNotEmpty) {
+                          WidgetsBinding.instance.addPostFrameCallback((_) {
+                            if (mounted) {
+                              setState(() => _unreadSnapshot = unread);
+                            }
+                          });
+                        }
+                      }
 
                       if (_isJoined) {
                         _repo.markCommunityMessagesRead(

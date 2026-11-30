@@ -1,0 +1,77 @@
+{
+  "name": "DevSync AI Project Planner",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "devsync-ai-planner",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "planner-webhook",
+      "name": "Planner Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "webhookId": "devsync-ai-planner"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "={{ $env.GEMINI_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": {{ JSON.stringify('You are a software architect for DevSync. Given this project idea: \"' + ($json.body.idea || '') + '\" by a ' + ($json.body.ownerTrackLabel || 'developer') + ', return ONLY valid JSON with keys: title (invent a creative, catchy 2-4 word product name like \"TaskFlow Mobile\", NEVER copy the user prompt verbatim, <= 50 chars), description (polished product pitch <= 260 chars), purpose (\"learning\" or \"realWorld\"), difficulty (\"beginner\"|\"intermediate\"|\"advanced\"), estimatedDays (int 21..120), tracks (array of 2-3 objects with id in [\"mobile\",\"web\",\"backend\",\"uiux\",\"ai\",\"data\",\"devops\",\"qa\"], people int 1..2, skills array of 3-4 strings), starterTasks (array of 4 short milestone strings).') }}\n    }]\n  }],\n  \"generationConfig\": {\n    \"responseMimeType\": \"application/json\"\n  }\n}",
+        "options": {}
+      },
+      "id": "planner-gemini",
+      "name": "Generate Blueprint (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.candidates?.[0]?.content?.parts?.[0]?.text || '{}';\nconst cleaned = raw.replace(/```json|```/g, '').trim();\nreturn [{ json: JSON.parse(cleaned) }];"
+      },
+      "id": "planner-parse",
+      "name": "Parse Plan JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "planner-respond",
+      "name": "Respond to App",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [980, 300]
+    }
+  ],
+  "connections": {
+    "Planner Webhook": {
+      "main": [[{ "node": "Generate Blueprint (Gemini)", "type": "main", "index": 0 }]]
+    },
+    "Generate Blueprint (Gemini)": {
+      "main": [[{ "node": "Parse Plan JSON", "type": "main", "index": 0 }]]
+    },
+    "Parse Plan JSON": {
+      "main": [[{ "node": "Respond to App", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}

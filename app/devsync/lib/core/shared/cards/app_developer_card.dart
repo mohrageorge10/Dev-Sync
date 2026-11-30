@@ -15,6 +15,7 @@ class DeveloperProfileCard extends StatelessWidget {
     this.githubConnected = false,
     this.matchPercent,
     this.matchReason,
+    this.onMatchTap,
   });
 
   final String name, username, title, avatarUrl;
@@ -22,6 +23,7 @@ class DeveloperProfileCard extends StatelessWidget {
   final bool githubConnected;
   final int? matchPercent;
   final String? matchReason;
+  final VoidCallback? onMatchTap;
 
   @override
   Widget build(BuildContext context) {
@@ -71,18 +73,35 @@ class DeveloperProfileCard extends StatelessWidget {
                 ),
               ),
               if (matchPercent != null)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 9,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: c.subtleBlueSurface,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    '$matchPercent% Match',
-                    style: AppStyles.body11Bold(context, color: c.primary),
+                GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: onMatchTap,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.subtleBlueSurface,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          '$matchPercent% Match',
+                          style: AppStyles.body11Bold(context, color: c.primary),
+                        ),
+                        if (onMatchTap != null) ...[
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.info_outline_rounded,
+                            size: 13,
+                            color: c.primary,
+                          ),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
             ],

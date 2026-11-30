@@ -21,9 +21,32 @@ class ApiKey {
   static String get n8nPushWebhookUrl =>
       dotenv.env['N8N_PUSH_WEBHOOK_URL']?.trim() ?? '';
 
-  // Optional shared secret header sent to the n8n push webhook.
+  // Optional shared secret header sent to n8n webhooks.
   static String get n8nWebhookSecret =>
       dotenv.env['N8N_WEBHOOK_SECRET']?.trim() ?? '';
+
+  // Optional n8n webhook URL for AI Project Planner.
+  static String get n8nProjectPlannerUrl =>
+      dotenv.env['N8N_PROJECT_PLANNER_URL']?.trim() ?? '';
+
+  // Optional n8n webhook URL for AI Matching Engine.
+  static String get n8nAiMatchUrl =>
+      dotenv.env['N8N_AI_MATCH_URL']?.trim() ?? '';
+
+  // Unified n8n webhook URL for AI Assistant (tasks, pitch, bio).
+  static String get n8nAiAssistantUrl {
+    final direct = dotenv.env['N8N_AI_ASSISTANT_URL']?.trim() ?? '';
+    if (direct.isNotEmpty) return direct;
+    final base = n8nProjectPlannerUrl.isNotEmpty
+        ? n8nProjectPlannerUrl
+        : n8nAiMatchUrl;
+    if (base.isEmpty) return '';
+    try {
+      return Uri.parse(base).resolve('/webhook/devsync-ai-assistant').toString();
+    } catch (_) {
+      return '';
+    }
+  }
 
   static String _requireEnv(String name) {
     final value = dotenv.env[name];

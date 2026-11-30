@@ -39,6 +39,8 @@ class ProfileController extends ChangeNotifier {
   String displayName = '';
   String username = '';
   String bio = '';
+  String country = '';
+  String nativeLanguage = '';
   Uint8List? avatarBytes;
   String? photoUrl;
 
@@ -119,6 +121,8 @@ class ProfileController extends ChangeNotifier {
       username = (doc['username'] ?? _deriveUsername(displayName)).toString();
       if (username.trim().length >= 3) isUsernameAvailable = true;
       bio = (doc[FirebaseConstants.fieldBio] ?? '').toString();
+      country = (doc['country'] ?? '').toString().trim();
+      nativeLanguage = (doc['nativeLanguage'] ?? '').toString().trim();
       final rawPhoto = doc[FirebaseConstants.fieldPhotoUrl]?.toString();
       photoUrl = (rawPhoto != null && rawPhoto.trim().isNotEmpty)
           ? rawPhoto.trim()
@@ -225,6 +229,8 @@ class ProfileController extends ChangeNotifier {
       'username': username.trim(),
       'usernameLower': username.trim().toLowerCase(),
       FirebaseConstants.fieldBio: bio.trim(),
+      'country': country.trim(),
+      'nativeLanguage': nativeLanguage.trim(),
       FirebaseConstants.fieldPhotoUrl: photoUrl,
       if (track != null) FirebaseConstants.fieldTrack: track,
       'subTrack': subTrack,
@@ -331,11 +337,19 @@ class ProfileController extends ChangeNotifier {
     await _repository.saveProfile({FirebaseConstants.fieldPhotoUrl: null});
   }
 
-  void setBasic({String? name, String? user, String? bioText}) {
+  void setBasic({
+    String? name,
+    String? user,
+    String? bioText,
+    String? countryValue,
+    String? nativeLang,
+  }) {
     final userChanged = user != null && user != username;
     displayName = name ?? displayName;
     username = user ?? username;
     bio = bioText ?? bio;
+    country = countryValue ?? country;
+    nativeLanguage = nativeLang ?? nativeLanguage;
 
     if (userChanged) {
       _usernameDebounce?.cancel();

@@ -461,8 +461,8 @@ class _ChatInputBarState extends State<ChatInputBar> {
                           child: TextField(
                             controller: _ctrl,
                             onChanged: (_) => setState(_updateMentionQuery),
-                            onSubmitted: (_) => _submit(),
-                            textInputAction: TextInputAction.send,
+                            keyboardType: TextInputType.multiline,
+                            textInputAction: TextInputAction.newline,
                             minLines: 1,
                             maxLines: 5,
                             style: AppStyles.body14Primary(context),

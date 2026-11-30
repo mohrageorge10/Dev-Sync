@@ -73,7 +73,9 @@ class ProfileMenuDrawer extends StatelessWidget {
                 ),
               ),
             ),
-            child: SafeArea(
+            child: Material(
+              type: MaterialType.transparency,
+              child: SafeArea(
               child: Column(
                 children: [
                   Padding(
@@ -208,6 +210,7 @@ class ProfileMenuDrawer extends StatelessWidget {
                   ),
                   const SizedBox(height: 12),
                 ],
+              ),
               ),
             ),
           ),

@@ -79,24 +79,38 @@ class DiscoverRepository {
 
         var completed = 0;
         final hasBasic =
-            (doc[FirebaseConstants.fieldName] ?? '').toString().trim().isNotEmpty &&
+            (doc[FirebaseConstants.fieldName] ?? '')
+                .toString()
+                .trim()
+                .isNotEmpty &&
             (doc['username'] ?? '').toString().trim().length >= 3;
         if (hasBasic) completed++;
         if (userTrack != null &&
-            (doc[FirebaseConstants.fieldLevel] ?? '').toString().trim().isNotEmpty) {
+            (doc[FirebaseConstants.fieldLevel] ?? '')
+                .toString()
+                .trim()
+                .isNotEmpty) {
           completed++;
         }
         if (userSkills.isNotEmpty) completed++;
         final rawSoft = doc[FirebaseConstants.fieldSoftSkills];
         if (rawSoft is Iterable && rawSoft.isNotEmpty) completed++;
         final hasCv =
-            (doc[FirebaseConstants.fieldCvFileName] ?? '').toString().isNotEmpty ||
+            (doc[FirebaseConstants.fieldCvFileName] ?? '')
+                .toString()
+                .isNotEmpty ||
             (doc[FirebaseConstants.fieldCvUrl] ?? '').toString().isNotEmpty;
         if (hasCv) completed++;
-        if ((doc[FirebaseConstants.fieldPortfolioUrl] ?? '').toString().trim().isNotEmpty) {
+        if ((doc[FirebaseConstants.fieldPortfolioUrl] ?? '')
+            .toString()
+            .trim()
+            .isNotEmpty) {
           completed++;
         }
-        if ((doc[FirebaseConstants.fieldLinkedinUrl] ?? '').toString().trim().isNotEmpty) {
+        if ((doc[FirebaseConstants.fieldLinkedinUrl] ?? '')
+            .toString()
+            .trim()
+            .isNotEmpty) {
           completed++;
         }
         if (doc[FirebaseConstants.fieldGithubConnected] == true) completed++;
@@ -126,8 +140,9 @@ class DiscoverRepository {
   String? get currentUserId => _auth.currentUserId;
 
   bool _isDiscoverableProject(Map<String, dynamic> d) {
-    final status =
-        (d[FirebaseConstants.fieldStatus] ?? 'open').toString().toLowerCase();
+    final status = (d[FirebaseConstants.fieldStatus] ?? 'open')
+        .toString()
+        .toLowerCase();
     return status != ProjectStatus.draft.name &&
         status != 'completed' &&
         status != 'shipped' &&
@@ -149,17 +164,25 @@ class DiscoverRepository {
     }
   }
 
-  // Fetch developers from Firestore (real data only).
+  // Fetch developers from Firestore with real compatibility scores against the signed-in user.
   Future<List<DeveloperModel>> fetchDevelopers() async {
     try {
       final docs = await _firestore.getCollection(
         collectionPath: FirebaseConstants.usersCollection,
       );
       final uid = _auth.currentUserId;
-      return docs
+      final me = uid == null
+          ? null
+          : docs.cast<Map<String, dynamic>?>().firstWhere(
+              (d) => (d?['id'] ?? d?[FirebaseConstants.fieldUid]) == uid,
+              orElse: () => null,
+            );
+      final list = docs
           .where((d) => (d['id'] ?? d[FirebaseConstants.fieldUid]) != uid)
-          .map(DeveloperModel.fromFirestore)
+          .map((d) => DeveloperModel.fromFirestore(d, currentUser: me))
           .toList();
+      list.sort((a, b) => b.matchPercent.compareTo(a.matchPercent));
+      return list;
     } catch (_) {
       return const [];
     }
@@ -192,8 +215,9 @@ class DiscoverRepository {
       );
       for (final d in ownedDocs) {
         final id = (d['id'] ?? '').toString();
-        final status =
-            (d[FirebaseConstants.fieldStatus] ?? 'open').toString().toLowerCase();
+        final status = (d[FirebaseConstants.fieldStatus] ?? 'open')
+            .toString()
+            .toLowerCase();
         if (id.isEmpty || status == 'draft') continue;
         byId[id] = (doc: d, isOwner: true);
       }
@@ -206,8 +230,8 @@ class DiscoverRepository {
         ),
       );
       for (final t in teamDocs) {
-        final pid =
-            (t[FirebaseConstants.fieldProjectId] ?? t['id'] ?? '').toString();
+        final pid = (t[FirebaseConstants.fieldProjectId] ?? t['id'] ?? '')
+            .toString();
         if (pid.isEmpty || byId.containsKey(pid)) continue;
         final pDoc = await _firestore.getDocument(
           collectionPath: FirebaseConstants.projectsCollection,
@@ -247,11 +271,14 @@ class DiscoverRepository {
 
       return byId.values.map((entry) {
         final d = entry.doc;
-        final status =
-            (d[FirebaseConstants.fieldStatus] ?? 'open').toString().toLowerCase();
+        final status = (d[FirebaseConstants.fieldStatus] ?? 'open')
+            .toString()
+            .toLowerCase();
         final outcome = (d['outcome'] ?? status).toString().toLowerCase();
         final isCompleted =
-            status == 'completed' || status == 'shipped' || status == 'archived';
+            status == 'completed' ||
+            status == 'shipped' ||
+            status == 'archived';
         final statusLabel = switch (outcome) {
           'shipped' => 'Shipped Product',
           'completed' => 'Completed',
@@ -279,8 +306,9 @@ class DiscoverRepository {
                 .where((e) => e.isNotEmpty),
         };
         // Ensure the owner's track stack is represented even on older project docs.
-        final ownerTrackRaw =
-            (d[FirebaseConstants.fieldOwnerTrack] ?? '').toString().trim();
+        final ownerTrackRaw = (d[FirebaseConstants.fieldOwnerTrack] ?? '')
+            .toString()
+            .trim();
         if (ownerTrackRaw.isNotEmpty) {
           final trackEnum = UserTrackX.fromName(ownerTrackRaw);
           final catalogSkills = TrackCatalog.byTrack(trackEnum).skills;
@@ -303,8 +331,9 @@ class DiscoverRepository {
         }
         final tags = tagSet.toList();
         final summary = (d['completionSummary'] ?? '').toString().trim();
-        final fullDesc =
-            (d[FirebaseConstants.fieldDescription] ?? '').toString().trim();
+        final fullDesc = (d[FirebaseConstants.fieldDescription] ?? '')
+            .toString()
+            .trim();
         final desc = summary.isNotEmpty ? summary : fullDesc;
 
         String period = '';
@@ -321,8 +350,18 @@ class DiscoverRepository {
         }
         if (completedAt != null) {
           const months = [
-            'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-            'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+            'Jan',
+            'Feb',
+            'Mar',
+            'Apr',
+            'May',
+            'Jun',
+            'Jul',
+            'Aug',
+            'Sep',
+            'Oct',
+            'Nov',
+            'Dec',
           ];
           period =
               'Completed ${months[completedAt.month - 1]} ${completedAt.day}, ${completedAt.year}';
@@ -365,13 +404,21 @@ class DiscoverRepository {
             '${FirebaseConstants.teamsCollection}/$projectId/${FirebaseConstants.membersCollection}',
       );
       final contributors =
-          <({DeveloperModel developer, String teamRole, String track, int rank})>[];
+          <
+            ({
+              DeveloperModel developer,
+              String teamRole,
+              String track,
+              int rank,
+            })
+          >[];
 
       for (final m in memberDocs) {
         final uid = (m[FirebaseConstants.fieldUid] ?? m['id'] ?? '').toString();
         if (uid.isEmpty) continue;
         final rawRole = (m['teamRole'] ?? '').toString().toLowerCase();
-        final isOwner = rawRole == 'owner' || m[FirebaseConstants.fieldIsOwner] == true;
+        final isOwner =
+            rawRole == 'owner' || m[FirebaseConstants.fieldIsOwner] == true;
         final isLeader = rawRole == 'trackleader' || rawRole == 'track_leader';
         final roleLabel = isOwner
             ? 'Owner'
@@ -388,7 +435,8 @@ class DiscoverRepository {
             ? DeveloperModel.fromFirestore({...userDoc, 'id': uid})
             : DeveloperModel(
                 id: uid,
-                name: (m[FirebaseConstants.fieldName] ?? 'Developer').toString(),
+                name: (m[FirebaseConstants.fieldName] ?? 'Developer')
+                    .toString(),
                 publicId: m['username']?.toString(),
                 role: track.isNotEmpty ? track : 'Contributor',
                 level: 'Intermediate',
@@ -407,18 +455,15 @@ class DiscoverRepository {
       contributors.sort((a, b) {
         final cmp = a.rank.compareTo(b.rank);
         if (cmp != 0) return cmp;
-        return a.developer.name
-            .toLowerCase()
-            .compareTo(b.developer.name.toLowerCase());
+        return a.developer.name.toLowerCase().compareTo(
+          b.developer.name.toLowerCase(),
+        );
       });
 
       return contributors
           .map(
-            (e) => (
-              developer: e.developer,
-              teamRole: e.teamRole,
-              track: e.track,
-            ),
+            (e) =>
+                (developer: e.developer, teamRole: e.teamRole, track: e.track),
           )
           .toList();
     } catch (_) {
@@ -426,18 +471,26 @@ class DiscoverRepository {
     }
   }
 
-  // Real-time stream of discoverable developers (including live online presence).
+  // Real-time stream of discoverable developers scored against the signed-in user.
   Stream<List<DeveloperModel>> watchDevelopers() {
     final uid = _auth.currentUserId;
     return _firestore
         .collectionStream(collectionPath: FirebaseConstants.usersCollection)
-        .map(
-          (docs) => docs
+        .map((docs) {
+          final me = uid == null
+              ? null
+              : docs.cast<Map<String, dynamic>?>().firstWhere(
+                  (d) => (d?['id'] ?? d?[FirebaseConstants.fieldUid]) == uid,
+                  orElse: () => null,
+                );
+          final list = docs
               .where((d) => (d['id'] ?? d[FirebaseConstants.fieldUid]) != uid)
-              .map(DeveloperModel.fromFirestore)
+              .map((d) => DeveloperModel.fromFirestore(d, currentUser: me))
               .where((dev) => dev.openToCollaborate)
-              .toList(),
-        );
+              .toList();
+          list.sort((a, b) => b.matchPercent.compareTo(a.matchPercent));
+          return list;
+        });
   }
 
   // Fetch a single developer profile by Firestore user ID.
@@ -485,7 +538,9 @@ class DiscoverRepository {
                     .toLowerCase();
                 return status == 'pending' || status == 'accepted';
               })
-              .map((d) => (d[FirebaseConstants.fieldProjectId] ?? '').toString())
+              .map(
+                (d) => (d[FirebaseConstants.fieldProjectId] ?? '').toString(),
+              )
               .where((id) => id.isNotEmpty)
               .toSet(),
         );
@@ -571,7 +626,11 @@ class DiscoverRepository {
   }
 
   // Submit join request to requests/{projectId}_{applicantId} with ownerId for real-time delivery.
-  Future<void> applyToProject(String projectId, {String? projectTitle}) async {
+  Future<void> applyToProject(
+    String projectId, {
+    String? projectTitle,
+    String? pitch,
+  }) async {
     final uid = _auth.currentUserId;
     if (uid == null) return;
     try {
@@ -587,9 +646,10 @@ class DiscoverRepository {
       ]);
       final userDoc = results[0];
       final projectDoc = results[1];
-      final ownerId =
-          (projectDoc?[FirebaseConstants.fieldOwnerId] ?? '').toString();
-      final resolvedTitle = projectTitle ??
+      final ownerId = (projectDoc?[FirebaseConstants.fieldOwnerId] ?? '')
+          .toString();
+      final resolvedTitle =
+          projectTitle ??
           (projectDoc?[FirebaseConstants.fieldTitle] ?? '').toString();
       final rawTrack = (userDoc?[FirebaseConstants.fieldTrack] ?? '')
           .toString()
@@ -614,8 +674,9 @@ class DiscoverRepository {
         FirebaseConstants.fieldLevel:
             userDoc?[FirebaseConstants.fieldLevel] ??
             UserLevel.intermediate.label,
-        FirebaseConstants.fieldSkills:
-            rawSkills is Iterable ? rawSkills.toList() : const <String>[],
+        FirebaseConstants.fieldSkills: rawSkills is Iterable
+            ? rawSkills.toList()
+            : const <String>[],
       };
 
       await _firestore.setDocument(
@@ -629,6 +690,7 @@ class DiscoverRepository {
           FirebaseConstants.fieldApplicantId: uid,
           FirebaseConstants.fieldApplicantSnapshot: snapshot,
           FirebaseConstants.fieldTrack: trackLabel,
+          if (pitch != null && pitch.trim().isNotEmpty) 'message': pitch.trim(),
           FirebaseConstants.fieldStatus: RequestStatus.pending.name,
           FirebaseConstants.fieldCreatedAt: _firestore.serverTimestamp,
         },

@@ -50,7 +50,7 @@ class AiMatchStrings {
   static const String backToProject = 'Back to Project';
 
   // Rate recommendation sheet
-  static const String rateTitle = 'Rate Recommendation Bottom Sheet';
+  static const String rateTitle = 'Rate Recommendation';
   static const String rateQuestion = 'How was this recommendation?';
   static const String rateSubtitle =
       'Your feedback helps DevSync fine-tune project fit and skill weights.';

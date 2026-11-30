@@ -6,6 +6,7 @@ import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/features/notifications/data/models/app_notification.dart';
 import 'package:devsync/features/notifications/data/repositories/notifications_repository.dart';
+import 'package:devsync/features/notifications/presentation/utils/notification_navigator.dart';
 import 'package:devsync/features/notifications/presentation/widgets/notification_tile.dart';
 import 'package:flutter/material.dart';
 
@@ -34,9 +35,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
       await _repo.markAsRead(item.id);
     }
     if (!mounted) return;
-    if (item.targetRoute.isNotEmpty) {
-      Navigator.of(context).pushNamed(item.targetRoute);
-    }
+    await NotificationNavigator.openNotification(context, item);
   }
 
   @override

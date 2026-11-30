@@ -1,0 +1,77 @@
+{
+  "name": "DevSync AI Matching Engine",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "devsync-ai-match",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "match-webhook",
+      "name": "Match Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "webhookId": "devsync-ai-match"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "={{ $env.GEMINI_API_KEY }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": {{ JSON.stringify('You are the DevSync AI Career & Team Matching Engine. Evaluate this developer profile (including recentFeedback if present): ' + JSON.stringify($json.body.developer) + ' against these open projects: ' + JSON.stringify($json.body.projects) + '. IMPORTANT: Respect developer.recentFeedback — demote projects or styles marked helpful=false and adapt to their comments/reasons; boost styles marked helpful=true. Return ONLY valid JSON with key \"matches\" containing an array sorted by score descending. Each item MUST include: projectId (string), score (int 0-100), matchedTrack (string), sprintLabel (short status string), matchedSkills (string[]), missingSkills (string[]), complementarySkills (bonus skills the developer has that help this project, string[]), explanation (2-3 concrete personalized sentences explaining WHY this project fits their track, level, and career growth), learnPoints (3 concise strings of what they will build/learn), skillDetails (array of { skill, note, level }), highlights (2-3 objects of { title, subtitle } for mentorship & growth highlights), learningTips (array for each missing skill of { skill, tip, whyItMatters, whatToLearn, firstStep }).') }}\n    }]\n  }],\n  \"generationConfig\": {\n    \"responseMimeType\": \"application/json\"\n  }\n}",
+        "options": {}
+      },
+      "id": "match-gemini",
+      "name": "Score Matches (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json.candidates?.[0]?.content?.parts?.[0]?.text || '{\"matches\":[]}';\nconst cleaned = raw.replace(/```json|```/g, '').trim();\nreturn [{ json: JSON.parse(cleaned) }];"
+      },
+      "id": "match-parse",
+      "name": "Parse Matches JSON",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [740, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json }}",
+        "options": {}
+      },
+      "id": "match-respond",
+      "name": "Respond to App",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [980, 300]
+    }
+  ],
+  "connections": {
+    "Match Webhook": {
+      "main": [[{ "node": "Score Matches (Gemini)", "type": "main", "index": 0 }]]
+    },
+    "Score Matches (Gemini)": {
+      "main": [[{ "node": "Parse Matches JSON", "type": "main", "index": 0 }]]
+    },
+    "Parse Matches JSON": {
+      "main": [[{ "node": "Respond to App", "type": "main", "index": 0 }]]
+    }
+  },
+  "settings": { "executionOrder": "v1" }
+}
