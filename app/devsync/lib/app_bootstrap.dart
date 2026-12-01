@@ -11,16 +11,30 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
+// Resilient startup sequence that never blocks runApp on release builds.
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await dotenv.load(fileName: '.env');
+  try {
+    await dotenv.load(fileName: '.env');
+  } catch (_) {}
 
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  PushNotificationsService.registerBackgroundHandler();
+  try {
+    if (Firebase.apps.isEmpty) {
+      await Firebase.initializeApp(
+        options: DefaultFirebaseOptions.currentPlatform,
+      ).timeout(const Duration(seconds: 8));
+    }
+  } catch (_) {}
 
-  await CacheHelper.init();
-  ThemeController.instance.load();
+  try {
+    PushNotificationsService.registerBackgroundHandler();
+  } catch (_) {}
+
+  try {
+    await CacheHelper.init();
+    ThemeController.instance.load();
+  } catch (_) {}
 
   setupLocator();
 }
