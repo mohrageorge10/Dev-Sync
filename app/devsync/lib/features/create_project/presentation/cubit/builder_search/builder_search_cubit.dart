@@ -23,13 +23,18 @@ class BuilderSearchCubit extends Cubit<BuilderSearchState> {
   // Initial load.
   void start(String query, {String? trackId}) {
     _lockedTrackId = trackId;
-    _explicitTrackChip = trackId != null;
+    final openSlots = _teamCubit.state.tracks
+        .where((t) => t.openSpots > 0)
+        .toList();
+    final initialJoinTrack =
+        trackId ?? (openSlots.length == 1 ? openSlots.first.definition.id : null);
+    _explicitTrackChip = initialJoinTrack != null;
     emit(
       state.copyWith(
         query: query,
         loading: true,
         lockedTrackId: trackId,
-        joinTrackId: trackId,
+        joinTrackId: initialJoinTrack,
         clearSelection: true,
       ),
     );
@@ -71,14 +76,22 @@ class BuilderSearchCubit extends Cubit<BuilderSearchState> {
     emit(state.copyWith(results: scored, loading: false));
   }
 
-  // Match builder strictly to their own track slot.
+  // Match builder to their own track slot first, falling back to the active/best open slot.
   SlotMatch? _slotForTrack(DevBuilder b, List<TeamTrack> openTracks) {
+    if (openTracks.isEmpty) return null;
     for (final t in openTracks) {
       if (t.definition.id == b.trackId && t.openSpots > 0) {
         return SlotMatch(t, b.matchPercent(t));
       }
     }
-    return null;
+    final activeId = _lockedTrackId ?? state.joinTrackId;
+    final target = activeId != null
+        ? openTracks.where((t) => t.definition.id == activeId).firstOrNull ??
+            openTracks.first
+        : openTracks.reduce(
+            (a, c) => b.matchPercent(a) >= b.matchPercent(c) ? a : c,
+          );
+    return SlotMatch(target, b.matchPercent(target));
   }
 
   // Toggle selection bounded by open spots.
@@ -98,7 +111,8 @@ class BuilderSearchCubit extends Cubit<BuilderSearchState> {
       return null;
     }
 
-    final trackId = _lockedTrackId ?? state.joinTrackId ?? s.builder.trackId;
+    final trackId =
+        _lockedTrackId ?? state.joinTrackId ?? s.slot.track.definition.id;
     final track = _teamCubit.state.byId(trackId);
     final maxSpots = track?.openSpots ?? 1;
 

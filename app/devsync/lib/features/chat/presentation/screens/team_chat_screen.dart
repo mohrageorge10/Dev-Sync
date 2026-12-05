@@ -1,4 +1,4 @@
-﻿import 'package:devsync/core/animations/app_page_route.dart';
+import 'package:devsync/core/animations/app_page_route.dart';
 import 'package:devsync/core/di/service_locator.dart';
 import 'package:devsync/core/shared/app_bar/custom_app_bar.dart';
 import 'package:devsync/core/theme/app_colors.dart';
@@ -204,7 +204,7 @@ class TeamChatScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              '${channels.length} ${channels.length == 1 ? 'channel' : 'channels'} â€¢ ${team.members.length} members',
+                              '${channels.length} ${channels.length == 1 ? 'channel' : 'channels'} • ${team.members.length} members',
                               style: AppStyles.body12Primary(context).copyWith(
                                 color: c.onPrimary.withValues(alpha: 0.85),
                               ),

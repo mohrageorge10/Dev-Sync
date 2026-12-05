@@ -18,8 +18,13 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 // Track card showing headcount, skills, and queued invites.
 class TrackCard extends StatelessWidget {
-  const TrackCard({super.key, required this.track});
+  const TrackCard({
+    super.key,
+    required this.track,
+    this.isOwnerTrack = false,
+  });
   final TeamTrack track;
+  final bool isOwnerTrack;
 
   // Dialog to search or add a custom skill.
   Future<void> _addSkill(BuildContext context) async {
@@ -177,8 +182,30 @@ class TrackCard extends StatelessWidget {
           // Headcount stepper.
           Row(
             children: [
-              Text('People needed', style: AppStyles.body12Secondary(context)),
-              const Spacer(),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      isOwnerTrack
+                          ? 'Extra teammates needed'
+                          : 'Teammates needed',
+                      style: AppStyles.body12Secondary(context),
+                    ),
+                    if (isOwnerTrack) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        'You (1) + ${track.people} open = ${track.people + 1} total in ${track.definition.name}',
+                        style: AppStyles.caption10Bold(
+                          context,
+                          color: c.primary,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
               QtyStepper(
                 value: track.people,
                 max: 6,

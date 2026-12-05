@@ -6,6 +6,7 @@ import 'package:devsync/features/my_projects/presentation/cubit/my_projects_cubi
 import 'package:devsync/features/my_teams/data/models/models.dart';
 import 'package:devsync/features/my_teams/data/repositories/teams_repository.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/scheduler.dart';
 
 // Central state controller for My Teams, Task Board, Role-Based Permissions, and real-time Firestore sync.
 class TeamsController extends ChangeNotifier {
@@ -22,6 +23,26 @@ class TeamsController extends ChangeNotifier {
 
   bool isLoading = false;
   bool _hasLoaded = false;
+  bool _disposed = false;
+  bool _notifyScheduled = false;
+
+  // Safely defer notifications triggered during Flutter's build phase to prevent TeamsScope crashes.
+  @override
+  void notifyListeners() {
+    if (_disposed) return;
+    final phase = SchedulerBinding.instance.schedulerPhase;
+    if (phase == SchedulerPhase.persistentCallbacks ||
+        phase == SchedulerPhase.midFrameMicrotasks) {
+      if (_notifyScheduled) return;
+      _notifyScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _notifyScheduled = false;
+        if (!_disposed) super.notifyListeners();
+      });
+      return;
+    }
+    super.notifyListeners();
+  }
 
   late Member me;
   final List<Team> _teams = [];
@@ -617,6 +638,7 @@ class TeamsController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _disposed = true;
     _cancelStreams();
     super.dispose();
   }

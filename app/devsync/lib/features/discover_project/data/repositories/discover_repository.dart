@@ -674,11 +674,12 @@ class DiscoverRepository {
     } catch (_) {}
   }
 
-  // Submit join request to requests/{projectId}_{applicantId} with ownerId for real-time delivery.
+  // Submit join request to requests/{projectId}_{applicantId} with chosen open role.
   Future<void> applyToProject(
     String projectId, {
     String? projectTitle,
     String? pitch,
+    String? role,
   }) async {
     final uid = _auth.currentUserId;
     if (uid == null) return;
@@ -703,7 +704,10 @@ class DiscoverRepository {
       final rawTrack = (userDoc?[FirebaseConstants.fieldTrack] ?? '')
           .toString()
           .trim();
-      final trackLabel = rawTrack.isNotEmpty ? rawTrack : 'Contributor';
+      final chosenRole = (role ?? '').trim();
+      final trackLabel = chosenRole.isNotEmpty
+          ? chosenRole
+          : (rawTrack.isNotEmpty ? rawTrack : 'Contributor');
       final rawSkills = userDoc?[FirebaseConstants.fieldSkills];
       final snapshot = {
         FirebaseConstants.fieldUid: uid,
@@ -778,9 +782,13 @@ class DiscoverRepository {
   Future<void> inviteDeveloper({
     required DeveloperModel developer,
     required ProjectModel project,
+    String? role,
   }) async {
     final uid = _auth.currentUserId;
     if (uid == null) return;
+    final offeredRole = (role != null && role.trim().isNotEmpty)
+        ? role.trim()
+        : developer.role;
     try {
       await _firestore.setDocument(
         collectionPath: FirebaseConstants.invitationsCollection,
@@ -798,7 +806,7 @@ class DiscoverRepository {
             FirebaseConstants.fieldTrack: developer.role,
             FirebaseConstants.fieldLevel: developer.level,
           },
-          FirebaseConstants.fieldTrack: developer.role,
+          FirebaseConstants.fieldTrack: offeredRole,
           FirebaseConstants.fieldStatus: InvitationStatus.pending.name,
           FirebaseConstants.fieldCreatedAt: _firestore.serverTimestamp,
         },
@@ -809,7 +817,7 @@ class DiscoverRepository {
           recipientId: developer.id,
           type: AppNotificationType.invitation,
           title: 'Project Invitation',
-          body: 'You were invited to join "${project.title}".',
+          body: 'You were invited as $offeredRole to join "${project.title}".',
           targetRoute: AppRoutes.myProjects,
           targetId: project.id,
         );

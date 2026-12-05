@@ -146,7 +146,7 @@ class _TeamChannelChatScreenState extends State<TeamChannelChatScreen> {
           children: [
             Text(widget.channel.label, style: AppStyles.title15Bold(context)),
             Text(
-              '${widget.team.name} â€¢ ${widget.channel.subtitle}',
+              '${widget.team.name} • ${widget.channel.subtitle}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppStyles.body11Secondary(context),
