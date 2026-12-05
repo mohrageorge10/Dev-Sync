@@ -23,7 +23,9 @@ class ProfileStepFooter extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = context.colors;
 
-    return Row(
+    return SafeArea(
+      top: false,
+      child: Row(
       children: [
         if (showBack && Navigator.canPop(context)) ...[
           Expanded(
@@ -76,6 +78,7 @@ class ProfileStepFooter extends StatelessWidget {
           ),
         ),
       ],
+      ),
     );
   }
 }

@@ -2,6 +2,7 @@ import 'package:devsync/core/routing/app_routes.dart';
 import 'package:devsync/core/shared/feedback/app_feedback.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
+import 'package:devsync/features/profile/data/utils/credential_validator.dart';
 import 'package:devsync/features/profile/presentation/cubit/profile_controller.dart';
 import 'package:devsync/features/profile/presentation/widgets/delete_cv_dialog.dart';
 import 'package:devsync/features/profile/presentation/widgets/profile_card.dart';
@@ -45,6 +46,17 @@ class ProjectInterestsScreen extends StatelessWidget {
       }
 
       final bytes = await file.readAsBytes();
+      final cvCheck = CredentialValidator.validateCvPdf(bytes, file.name);
+      if (!cvCheck.isValid) {
+        if (!context.mounted) return;
+        AppFeedback.show(
+          context,
+          message: cvCheck.message ?? 'Please upload a valid CV PDF.',
+          type: AppFeedbackType.warning,
+        );
+        return;
+      }
+
       final error = await profile.uploadResume(
         name: file.name,
         size: size,
@@ -56,7 +68,7 @@ class ProjectInterestsScreen extends StatelessWidget {
       } else {
         AppFeedback.show(
           context,
-          message: 'CV uploaded successfully.',
+          message: 'CV verified and uploaded successfully.',
           type: AppFeedbackType.success,
         );
       }
@@ -80,6 +92,34 @@ class ProjectInterestsScreen extends StatelessWidget {
       footer: ProfileStepFooter(
         blockedReason: profile.resumeBlockedReason,
         onContinue: () async {
+          final liCheck = await CredentialValidator.verifyLinkReachable(
+            profile.linkedin,
+            isLinkedIn: true,
+          );
+          if (!context.mounted) return;
+          if (!liCheck.isValid) {
+            AppFeedback.show(
+              context,
+              message: liCheck.message ?? 'Invalid LinkedIn profile URL.',
+              type: AppFeedbackType.warning,
+            );
+            return;
+          }
+          if (profile.portfolio.trim().isNotEmpty) {
+            final portCheck = await CredentialValidator.verifyLinkReachable(
+              profile.portfolio,
+              isLinkedIn: false,
+            );
+            if (!context.mounted) return;
+            if (!portCheck.isValid) {
+              AppFeedback.show(
+                context,
+                message: portCheck.message ?? 'Invalid portfolio URL.',
+                type: AppFeedbackType.warning,
+              );
+              return;
+            }
+          }
           await profile.saveProfile();
           if (!context.mounted) return;
           Navigator.pushNamed(context, AppRoutes.profileConnectWork);

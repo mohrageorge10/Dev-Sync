@@ -3,6 +3,7 @@ import 'package:devsync/core/routing/app_routes.dart';
 import 'package:devsync/core/shared/app_bar/custom_app_bar.dart';
 import 'package:devsync/core/shared/feedback/app_feedback.dart';
 import 'package:devsync/core/shared/glass/app_glass.dart';
+import 'package:devsync/core/shared/tour/app_guided_tour.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/core/theme/theme_controller.dart';
@@ -144,23 +145,53 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       valueListenable: ThemeController.instance,
                       builder: (_, mode, _) {
                         final dark = mode == ThemeMode.dark;
-                        return SwitchListTile.adaptive(
-                          secondary: _SettingIcon(
-                            icon: dark
-                                ? Icons.light_mode_rounded
-                                : Icons.dark_mode_outlined,
-                            color: dark ? c.warning : c.primary,
-                          ),
-                          title: Text(
-                            'Dark Mode',
-                            style: AppStyles.body14Bold(context),
-                          ),
-                          subtitle: Text(
-                            dark ? 'Liquid Glass Dark' : 'Liquid Glass Light',
-                            style: AppStyles.body12Secondary(context),
-                          ),
-                          value: dark,
-                          onChanged: (_) => ThemeController.instance.toggle(),
+                        return Column(
+                          children: [
+                            SwitchListTile.adaptive(
+                              secondary: _SettingIcon(
+                                icon: dark
+                                    ? Icons.light_mode_rounded
+                                    : Icons.dark_mode_outlined,
+                                color: dark ? c.warning : c.primary,
+                              ),
+                              title: Text(
+                                'Dark Mode',
+                                style: AppStyles.body14Bold(context),
+                              ),
+                              subtitle: Text(
+                                dark
+                                    ? 'Liquid Glass Dark'
+                                    : 'Liquid Glass Light',
+                                style: AppStyles.body12Secondary(context),
+                              ),
+                              value: dark,
+                              onChanged: (_) =>
+                                  ThemeController.instance.toggle(),
+                            ),
+                            Divider(height: 1, color: c.border),
+                            ListTile(
+                              leading: _SettingIcon(
+                                icon: Icons.tour_outlined,
+                                color: c.primary,
+                              ),
+                              title: Text(
+                                'App Guided Tour',
+                                style: AppStyles.body14Bold(context),
+                              ),
+                              subtitle: Text(
+                                'Replay the 5-step quick walkthrough',
+                                style: AppStyles.body12Secondary(context),
+                              ),
+                              trailing: Icon(
+                                Icons.chevron_right_rounded,
+                                color: c.textSecondary,
+                              ),
+                              onTap: () {
+                                Navigator.of(context).pop();
+                                AppGuidedTour.replayTrigger.value++;
+                              },
+                            ),
+                          ],
                         );
                       },
                     ),

@@ -99,9 +99,13 @@ class TechnicalProfileScreen extends StatelessWidget {
           ),
           if (subTracks.isNotEmpty) ...[
             ProfileSectionLabel(
-              '${profile.track} Specialization',
-              trailing: 'Optional',
-              trailingColor: c.textSecondary,
+              '${profile.track} Specializations',
+              trailing: profile.subTracks.isEmpty
+                  ? 'Multi-select'
+                  : '${profile.subTracks.length} selected',
+              trailingColor: profile.subTracks.isEmpty
+                  ? c.textSecondary
+                  : c.primary,
               icon: Icons.tune_rounded,
             ),
             Wrap(
@@ -111,8 +115,8 @@ class TechnicalProfileScreen extends StatelessWidget {
                 for (final sub in subTracks)
                   ProfileSelectChip(
                     sub,
-                    selected: profile.subTrack == sub,
-                    onTap: () => profile.setSubTrack(sub),
+                    selected: profile.subTracks.contains(sub),
+                    onTap: () => profile.toggleSubTrack(sub),
                   ),
               ],
             ),

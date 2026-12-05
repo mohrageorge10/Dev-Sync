@@ -18,25 +18,31 @@ class OnboardingSlideView extends StatelessWidget {
       child: Column(
         children: [
           const SizedBox(height: 24),
-          Image.asset(
-            slide.imagePath,
-            height: 250,
-            fit: BoxFit.contain,
-            errorBuilder: (_, _, _) => Container(
-              height: 250,
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: c.subtleBlueSurface,
-                borderRadius: BorderRadius.circular(24),
-              ),
-              child: Icon(
-                Icons.image_not_supported_outlined,
-                size: 48,
-                color: c.textSecondary,
+          Container(
+            width: 240,
+            height: 205,
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: c.subtleBlueSurface.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: c.border.withValues(alpha: 0.7)),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(18),
+              child: Image.asset(
+                slide.imagePath,
+                fit: BoxFit.contain,
+                filterQuality: FilterQuality.high,
+                isAntiAlias: true,
+                errorBuilder: (_, _, _) => Icon(
+                  Icons.image_not_supported_outlined,
+                  size: 48,
+                  color: c.textSecondary,
+                ),
               ),
             ),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 28),
           Text(
             slide.title,
             textAlign: TextAlign.center,
