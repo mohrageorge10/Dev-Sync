@@ -9,6 +9,7 @@ import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/core/theme/theme_controller.dart';
 import 'package:devsync/features/settings/data/models/user_settings.dart';
 import 'package:devsync/features/settings/data/repositories/settings_repository.dart';
+import 'package:devsync/features/settings/presentation/widgets/contact_support_sheet.dart';
 import 'package:devsync/features/settings/presentation/widgets/settings_dialogs.dart';
 import 'package:devsync/features/subscription/data/models/subscription_model.dart';
 import 'package:devsync/features/subscription/presentation/cubit/subscription_cubit.dart';
@@ -405,6 +406,63 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           value: s.notifyCommunity,
                           onChanged: (v) =>
                               _update(s.copyWith(notifyCommunity: v)),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  const SizedBox(height: 18),
+                  const _SettingsSectionHeader('HELP & SUPPORT'),
+                  GlassContainer(
+                    borderRadius: 18,
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: _SettingIcon(
+                            icon: Icons.bug_report_outlined,
+                            color: c.error,
+                          ),
+                          title: Text(
+                            'Report a Problem',
+                            style: AppStyles.body14Bold(context),
+                          ),
+                          subtitle: Text(
+                            'Send bug details to ${ContactSupportSheet.supportEmail}',
+                            style: AppStyles.body12Secondary(context),
+                          ),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: c.textSecondary,
+                          ),
+                          onTap: () => ContactSupportSheet.show(
+                            context,
+                            initialCategory: SupportCategory.bug,
+                          ),
+                        ),
+                        Divider(height: 1, color: c.border),
+                        ListTile(
+                          leading: _SettingIcon(
+                            icon: Icons.lightbulb_outline_rounded,
+                            color: c.primary,
+                          ),
+                          title: Text(
+                            'Send a Suggestion',
+                            style: AppStyles.body14Bold(context),
+                          ),
+                          subtitle: Text(
+                            'Share ideas & feedback with the DevSync team',
+                            style: AppStyles.body12Secondary(context),
+                          ),
+                          trailing: Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: c.textSecondary,
+                          ),
+                          onTap: () => ContactSupportSheet.show(
+                            context,
+                            initialCategory: SupportCategory.suggestion,
+                          ),
                         ),
                       ],
                     ),

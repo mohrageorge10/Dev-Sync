@@ -21,11 +21,12 @@ class BuilderSearchState extends Equatable {
 
   String? get selectedId => selectedIds.firstOrNull;
 
-  // Filter results by active track.
+  // Filter results by active track, while keeping explicit search matches visible.
   List<ScoredBuilder> get visibleResults {
     final activeTrack = lockedTrackId ?? joinTrackId;
-    if (activeTrack == null) return results;
-    return results.where((r) => r.builder.trackId == activeTrack).toList();
+    if (activeTrack == null || query.trim().isNotEmpty) return results;
+    final exact = results.where((r) => r.builder.trackId == activeTrack).toList();
+    return exact.isNotEmpty ? exact : results;
   }
 
   List<ScoredBuilder> get selectedBuilders =>

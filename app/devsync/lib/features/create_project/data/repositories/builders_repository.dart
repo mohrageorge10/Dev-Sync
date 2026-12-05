@@ -78,7 +78,7 @@ class MockBuildersRepository implements BuildersRepository {
 // Filter builders by name, handle, track, or skill.
 List<DevBuilder> _filterBuilders(List<DevBuilder> source, String query) {
   final q = query.trim().toLowerCase().replaceFirst('@', '');
-  if (q.isEmpty) return source.take(8).toList();
+  if (q.isEmpty) return source;
   return source
       .where((b) =>
           b.name.toLowerCase().contains(q) ||

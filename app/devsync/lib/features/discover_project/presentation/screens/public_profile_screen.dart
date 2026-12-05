@@ -117,12 +117,17 @@ class _ProfileView extends StatelessWidget {
       developer: developer,
       eligibleProjects: eligible,
       hasAnyOwnedProjects: state.ownedProjects.isNotEmpty,
-      onSelected: (project) {
-        cubit.inviteDeveloper(developer: developer, project: project);
+      onSelected: (project, role) {
+        cubit.inviteDeveloper(
+          developer: developer,
+          project: project,
+          role: role,
+        );
         AppFeedback.show(
           context,
           title: 'Invitation sent',
-          message: 'Invited ${developer.name} to join "${project.title}".',
+          message:
+              'Invited ${developer.name} as $role to join "${project.title}".',
           type: AppFeedbackType.success,
         );
       },

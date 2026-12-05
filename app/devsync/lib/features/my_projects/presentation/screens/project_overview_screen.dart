@@ -84,48 +84,76 @@ class ProjectOverviewScreen extends StatelessWidget {
 
     final selected = await showModalBottomSheet<DeveloperModel?>(
       context: context,
+      isScrollControlled: true,
       backgroundColor: c.backgroundPrimary,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
       ),
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-              child: Text(
-                'Choose a Developer to Invite',
-                style: AppStyles.title16Bold(ctx),
-              ),
-            ),
-            for (final d in devs)
-              ListTile(
-                leading: UserAvatar(name: d.name, radius: 20),
-                title: Text(d.name, style: AppStyles.body14Bold(ctx)),
-                subtitle: Text(d.title, style: AppStyles.body12Secondary(ctx)),
-                trailing: Text(
-                  '${d.fitPercent}% Fit',
-                  style: AppStyles.body12Bold(ctx, color: c.success),
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxHeight: MediaQuery.of(ctx).size.height * 0.72,
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 10),
+              Center(
+                child: Container(
+                  width: 38,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: c.border,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
                 ),
-                onTap: () => Navigator.pop(ctx, d),
               ),
-            Divider(color: c.border),
-            ListTile(
-              leading: Icon(Icons.search_rounded, color: c.primary),
-              title: Text(
-                'Browse All Developers',
-                style: AppStyles.body14Bold(ctx, color: c.primary),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
+                child: Text(
+                  'Choose a Developer to Invite',
+                  style: AppStyles.title16Bold(ctx),
+                ),
               ),
-              onTap: () {
-                Navigator.pop(ctx);
-                Navigator.of(context)
-                    .pushNamed(AppRoutes.discoverSearch, arguments: 1);
-              },
-            ),
-            const SizedBox(height: 8),
-          ],
+              Flexible(
+                child: ListView.builder(
+                  shrinkWrap: true,
+                  itemCount: devs.length,
+                  itemBuilder: (itemCtx, i) {
+                    final d = devs[i];
+                    return ListTile(
+                      leading: UserAvatar(name: d.name, radius: 20),
+                      title: Text(d.name, style: AppStyles.body14Bold(itemCtx)),
+                      subtitle: Text(
+                        d.title,
+                        style: AppStyles.body12Secondary(itemCtx),
+                      ),
+                      trailing: Text(
+                        '${d.fitPercent}% Fit',
+                        style: AppStyles.body12Bold(itemCtx, color: c.success),
+                      ),
+                      onTap: () => Navigator.pop(ctx, d),
+                    );
+                  },
+                ),
+              ),
+              Divider(height: 1, color: c.border),
+              ListTile(
+                leading: Icon(Icons.search_rounded, color: c.primary),
+                title: Text(
+                  'Browse All Developers',
+                  style: AppStyles.body14Bold(ctx, color: c.primary),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.of(context)
+                      .pushNamed(AppRoutes.discoverSearch, arguments: 1);
+                },
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );

@@ -649,23 +649,82 @@ class MyProjectsRepo {
     } catch (_) {}
   }
 
-  // Publish a saved draft project (draft -> open) and initialize its teams/{projectId} workspace.
+  // Publish a saved draft project (draft -> open), initialize workspace, and dispatch queued draft invites.
   Future<void> publishDraft(ProjectModel project) async {
     final fs = _firestore;
     final uid = _auth?.currentUserId;
     if (fs == null) return;
     try {
+      final doc = await fs.getDocument(
+        collectionPath: FirebaseConstants.projectsCollection,
+        docId: project.id,
+      );
+      final rawDraftInvites = doc?[FirebaseConstants.fieldDraftInvites];
+      final ownerSnapshot = doc?[FirebaseConstants.fieldOwnerSnapshot];
+
       await fs.updateDocument(
         collectionPath: FirebaseConstants.projectsCollection,
         docId: project.id,
         data: {
           FirebaseConstants.fieldStatus: 'open',
+          FirebaseConstants.fieldDraftInvites: const <Map<String, dynamic>>[],
           FirebaseConstants.fieldPublishedAt: fs.serverTimestamp,
           FirebaseConstants.fieldUpdatedAt: fs.serverTimestamp,
         },
       );
       if (uid != null) {
         await ensureTeamWorkspace(project);
+
+        if (rawDraftInvites is List && rawDraftInvites.isNotEmpty) {
+          for (final item in rawDraftInvites) {
+            if (item is! Map) continue;
+            final inviteeId =
+                (item[FirebaseConstants.fieldInviteeId] ?? '').toString();
+            if (inviteeId.isEmpty) continue;
+            final track =
+                (item[FirebaseConstants.fieldTrack] ?? 'Contributor').toString();
+            final message =
+                (item[FirebaseConstants.fieldMessage] ?? '').toString();
+            final inviteeSnapshot =
+                item[FirebaseConstants.fieldInviteeSnapshot];
+
+            await fs.setDocument(
+              collectionPath: FirebaseConstants.invitationsCollection,
+              docId: FirebaseConstants.invitationDocId(project.id, inviteeId),
+              data: {
+                FirebaseConstants.fieldProjectId: project.id,
+                FirebaseConstants.fieldProjectTitle: project.name,
+                FirebaseConstants.fieldOwnerId: uid,
+                if (ownerSnapshot is Map)
+                  FirebaseConstants.fieldOwnerSnapshot:
+                      Map<String, dynamic>.from(ownerSnapshot),
+                FirebaseConstants.fieldInviteeId: inviteeId,
+                if (inviteeSnapshot is Map)
+                  FirebaseConstants.fieldInviteeSnapshot:
+                      Map<String, dynamic>.from(inviteeSnapshot),
+                FirebaseConstants.fieldTrack: track,
+                FirebaseConstants.fieldMessage: message,
+                FirebaseConstants.fieldStatus: 'pending',
+                FirebaseConstants.fieldCreatedAt: fs.serverTimestamp,
+              },
+            );
+
+            if (ServiceLocator.isRegistered<NotificationsRepository>()) {
+              try {
+                await ServiceLocator.get<NotificationsRepository>()
+                    .sendNotification(
+                  recipientId: inviteeId,
+                  type: AppNotificationType.invitation,
+                  title: 'Project Invitation',
+                  body:
+                      'You were invited as $track to join "${project.name}".',
+                  targetRoute: AppRoutes.myProjects,
+                  targetId: project.id,
+                );
+              } catch (_) {}
+            }
+          }
+        }
       }
     } catch (_) {}
   }

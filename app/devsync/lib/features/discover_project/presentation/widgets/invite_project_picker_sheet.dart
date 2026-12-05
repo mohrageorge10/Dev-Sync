@@ -11,7 +11,7 @@ import 'package:devsync/features/discover_project/data/model/project_model.dart'
 import 'package:devsync/features/subscription/presentation/cubit/subscription_cubit.dart';
 import 'package:flutter/material.dart';
 
-// Bottom sheet allowing owners to evaluate a developer with AI and invite them to a project.
+// Bottom sheet allowing owners to pick an open role, evaluate a developer with AI, and invite them.
 class InviteProjectPickerSheet extends StatefulWidget {
   const InviteProjectPickerSheet({
     super.key,
@@ -24,14 +24,14 @@ class InviteProjectPickerSheet extends StatefulWidget {
   final DeveloperModel developer;
   final List<ProjectModel> eligibleProjects;
   final bool hasAnyOwnedProjects;
-  final ValueChanged<ProjectModel> onSelected;
+  final void Function(ProjectModel project, String role) onSelected;
 
   static Future<void> show(
     BuildContext context, {
     required DeveloperModel developer,
     required List<ProjectModel> eligibleProjects,
     required bool hasAnyOwnedProjects,
-    required ValueChanged<ProjectModel> onSelected,
+    required void Function(ProjectModel project, String role) onSelected,
   }) {
     return showModalBottomSheet<void>(
       context: context,
@@ -44,9 +44,9 @@ class InviteProjectPickerSheet extends StatefulWidget {
         developer: developer,
         eligibleProjects: eligibleProjects,
         hasAnyOwnedProjects: hasAnyOwnedProjects,
-        onSelected: (project) {
+        onSelected: (project, role) {
           Navigator.pop(sheetContext);
-          onSelected(project);
+          onSelected(project, role);
         },
       ),
     );
@@ -60,6 +60,35 @@ class InviteProjectPickerSheet extends StatefulWidget {
 class _InviteProjectPickerSheetState extends State<InviteProjectPickerSheet> {
   String? _analyzingProjectId;
   final Map<String, AiCandidateFit> _fits = {};
+  final Map<String, String> _selectedRoles = {};
+
+  static String _norm(String value) =>
+      value.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+  List<String> _openRolesFor(ProjectModel project) {
+    final raw = project.openTracks
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    if (raw.isNotEmpty) return raw;
+    return [
+      if (project.needs.trim().isNotEmpty)
+        project.needs.trim()
+      else
+        'Contributor',
+    ];
+  }
+
+  String _selectedRoleFor(ProjectModel project) {
+    final saved = _selectedRoles[project.id];
+    final roles = _openRolesFor(project);
+    if (saved != null && roles.contains(saved)) return saved;
+    final devRole = _norm(widget.developer.role);
+    return roles.firstWhere(
+      (r) => devRole.isNotEmpty && _norm(r) == devRole,
+      orElse: () => roles.first,
+    );
+  }
 
   Future<void> _analyzeFit(ProjectModel project) async {
     if (_analyzingProjectId != null) return;
@@ -91,9 +120,15 @@ class _InviteProjectPickerSheetState extends State<InviteProjectPickerSheet> {
       },
     );
     if (!mounted) return;
+    final roles = _openRolesFor(project);
+    final recNorm = _norm(fit.recommendedRole);
+    final matchedRole = roles.where((r) => recNorm.isNotEmpty && _norm(r) == recNorm);
     setState(() {
       _analyzingProjectId = null;
       _fits[project.id] = fit;
+      if (matchedRole.isNotEmpty) {
+        _selectedRoles[project.id] = matchedRole.first;
+      }
     });
   }
 
@@ -125,7 +160,7 @@ class _InviteProjectPickerSheetState extends State<InviteProjectPickerSheet> {
             ),
             const SizedBox(height: 4),
             Text(
-              'Select an open project or run AI Fit to see their match score & best role.',
+              'Pick a project and open role, or run AI Fit to see their match score & best role.',
               style: AppStyles.body12Secondary(context),
             ),
             const SizedBox(height: 16),
@@ -145,12 +180,18 @@ class _InviteProjectPickerSheetState extends State<InviteProjectPickerSheet> {
                   separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (context, i) {
                     final project = widget.eligibleProjects[i];
+                    final openRoles = _openRolesFor(project);
+                    final selectedRole = _selectedRoleFor(project);
                     return _OwnedProjectTile(
                       project: project,
+                      openRoles: openRoles,
+                      selectedRole: selectedRole,
+                      onRoleSelected: (role) =>
+                          setState(() => _selectedRoles[project.id] = role),
                       fit: _fits[project.id],
                       analyzing: _analyzingProjectId == project.id,
                       onAnalyze: () => _analyzeFit(project),
-                      onInvite: () => widget.onSelected(project),
+                      onInvite: () => widget.onSelected(project, selectedRole),
                     );
                   },
                 ),
@@ -165,6 +206,9 @@ class _InviteProjectPickerSheetState extends State<InviteProjectPickerSheet> {
 class _OwnedProjectTile extends StatelessWidget {
   const _OwnedProjectTile({
     required this.project,
+    required this.openRoles,
+    required this.selectedRole,
+    required this.onRoleSelected,
     required this.fit,
     required this.analyzing,
     required this.onAnalyze,
@@ -172,6 +216,9 @@ class _OwnedProjectTile extends StatelessWidget {
   });
 
   final ProjectModel project;
+  final List<String> openRoles;
+  final String selectedRole;
+  final ValueChanged<String> onRoleSelected;
   final AiCandidateFit? fit;
   final bool analyzing;
   final VoidCallback onAnalyze;
@@ -216,7 +263,7 @@ class _OwnedProjectTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      'Open: ${project.needs} • ${project.members}/${project.maxMembers}',
+                      '${project.members}/${project.maxMembers} members',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppStyles.body12Secondary(context),
@@ -233,6 +280,62 @@ class _OwnedProjectTile extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
+          Text(
+            'Select Open Role',
+            style: AppStyles.body11Bold(context, color: c.textSecondary),
+          ),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final role in openRoles)
+                InkWell(
+                  onTap: () => onRoleSelected(role),
+                  borderRadius: BorderRadius.circular(10),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 150),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: selectedRole == role
+                          ? c.subtleBlueSurface
+                          : c.backgroundPrimary,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: selectedRole == role ? c.primary : c.border,
+                        width: selectedRole == role ? 1.3 : 1,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (selectedRole == role) ...[
+                          Icon(
+                            Icons.check_circle_rounded,
+                            size: 13,
+                            color: c.primary,
+                          ),
+                          const SizedBox(width: 4),
+                        ],
+                        Text(
+                          role,
+                          style: AppStyles.body11Bold(
+                            context,
+                            color: selectedRole == role
+                                ? c.primary
+                                : c.textPrimary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 10),
           if (analyzing)
             const AppShimmer(
               child: AppShimmerBox(
@@ -245,7 +348,7 @@ class _OwnedProjectTile extends StatelessWidget {
             _CandidateFitCard(fit: fit!)
           else
             Align(
-              alignment: Alignment.centerLeft,
+              alignment: AlignmentDirectional.centerStart,
               child: TextButton.icon(
                 onPressed: onAnalyze,
                 style: TextButton.styleFrom(

@@ -6,6 +6,7 @@ import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/core/theme/theme_controller.dart';
 import 'package:devsync/features/profile/presentation/cubit/profile_controller.dart';
+import 'package:devsync/features/settings/presentation/widgets/contact_support_sheet.dart';
 import 'package:devsync/features/subscription/data/models/subscription_model.dart';
 import 'package:devsync/features/subscription/presentation/cubit/subscription_cubit.dart';
 import 'package:devsync/features/subscription/presentation/widgets/pro_badge.dart';
@@ -279,6 +280,26 @@ class ProfileMenuDrawer extends StatelessWidget {
                                 subtitle: 'Account, privacy & preferences',
                                 onTap: () =>
                                     _openRoute(context, AppRoutes.settings),
+                              ),
+                              Divider(
+                                height: 1,
+                                indent: 56,
+                                color: c.border.withValues(alpha: 0.7),
+                              ),
+                              _DrawerMenuRow(
+                                icon: Icons.support_agent_rounded,
+                                iconColor: c.primary,
+                                iconBg: c.subtleBlueSurface,
+                                title: 'Contact Support',
+                                subtitle: 'Report an issue or send feedback',
+                                onTap: () {
+                                  final rootCtx = Navigator.of(
+                                    context,
+                                    rootNavigator: true,
+                                  ).context;
+                                  Navigator.of(context).pop();
+                                  ContactSupportSheet.show(rootCtx);
+                                },
                               ),
                             ],
                           ),

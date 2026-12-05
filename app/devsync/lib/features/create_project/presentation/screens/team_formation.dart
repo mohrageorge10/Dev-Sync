@@ -133,7 +133,10 @@ class TeamFormationScreen extends StatelessWidget {
                 )
               else ...[
                 for (final t in team.tracks) ...[
-                  TrackCard(track: t),
+                  TrackCard(
+                    track: t,
+                    isOwnerTrack: t.definition.id == draft.ownerTrack.name,
+                  ),
                   const SizedBox(height: 12),
                 ],
                 if (team.tracks.length < TrackCatalog.all.length)

@@ -1,5 +1,7 @@
 import 'dart:math';
 
+import 'package:devsync/core/di/service_locator.dart';
+import 'package:devsync/core/routing/app_routes.dart';
 import 'package:devsync/core/services/firebase/firebase_auth_service.dart';
 import 'package:devsync/core/services/firebase/firebase_constants.dart';
 import 'package:devsync/core/services/firebase/firestore_service.dart';
@@ -9,7 +11,10 @@ import 'package:devsync/features/create_project/data/model/project_draft.dart';
 import 'package:devsync/features/create_project/data/model/project_firestore_mapper.dart';
 import 'package:devsync/features/create_project/data/model/publish_result.dart';
 import 'package:devsync/features/create_project/data/model/team_track.dart';
+import 'package:devsync/features/create_project/data/model/track_catalog.dart';
 import 'package:devsync/features/create_project/data/repositories/builders_repository.dart';
+import 'package:devsync/features/notifications/data/models/app_notification.dart';
+import 'package:devsync/features/notifications/data/repositories/notifications_repository.dart';
 
 // Thrown when another project already uses the requested title.
 class ProjectTitleTakenException implements Exception {
@@ -275,6 +280,27 @@ class FirestoreProjectRepository implements ProjectRepository {
           );
         }
       });
+
+      if (ServiceLocator.isRegistered<NotificationsRepository>()) {
+        final notifRepo = ServiceLocator.get<NotificationsRepository>();
+        for (final inv in invites) {
+          final trackId = (inv.data[FirebaseConstants.fieldTrack] ?? '').toString();
+          final roleLabel = trackId.isEmpty
+              ? 'Contributor'
+              : TrackCatalog.byId(trackId).name;
+          try {
+            await notifRepo.sendNotification(
+              recipientId: inv.inviteeId,
+              type: AppNotificationType.invitation,
+              title: 'Project Invitation',
+              body:
+                  'You were invited as $roleLabel to join "${draft.title.trim()}".',
+              targetRoute: AppRoutes.myProjects,
+              targetId: projectId,
+            );
+          } catch (_) {}
+        }
+      }
     } else {
       await Future.delayed(const Duration(milliseconds: 500));
     }
