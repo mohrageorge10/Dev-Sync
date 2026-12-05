@@ -5,6 +5,7 @@ import 'package:devsync/core/routing/app_routes.dart';
 import 'package:devsync/core/services/firebase/presence_service.dart';
 import 'package:devsync/core/services/firebase/push_notifications_service.dart';
 import 'package:devsync/core/shared/nav_bar/app_bottom_nav_bar.dart';
+import 'package:devsync/core/shared/tour/app_guided_tour.dart';
 import 'package:devsync/core/theme/app_colors.dart';
 import 'package:devsync/features/discover_project/presentation/cubit/discover/discover_cubit.dart';
 import 'package:devsync/features/discover_project/presentation/cubit/discover/discover_cubit_scope.dart';
@@ -49,10 +50,42 @@ class _MainScreenState extends State<MainScreen> {
     if (ServiceLocator.isRegistered<MyProjectsCubit>()) {
       ServiceLocator.get<MyProjectsCubit>().loadData();
     }
+    AppGuidedTour.replayTrigger.addListener(_onReplayTour);
+    _maybeShowGuidedTour();
+  }
+
+  void _onReplayTour() {
+    Future<void>.delayed(const Duration(milliseconds: 260), () {
+      if (!mounted) return;
+      setState(() {
+        _currentIndex = 0;
+        _navVisible.value = true;
+      });
+      AppGuidedTour.show(
+        context,
+        onFocusTab: (index) {
+          if (mounted) setState(() => _currentIndex = index);
+        },
+      );
+    });
+  }
+
+  void _maybeShowGuidedTour() {
+    if (AppGuidedTour.hasSeen) return;
+    Future<void>.delayed(const Duration(milliseconds: 650), () {
+      if (!mounted) return;
+      AppGuidedTour.show(
+        context,
+        onFocusTab: (index) {
+          if (mounted) setState(() => _currentIndex = index);
+        },
+      );
+    });
   }
 
   @override
   void dispose() {
+    AppGuidedTour.replayTrigger.removeListener(_onReplayTour);
     _navVisible.dispose();
     super.dispose();
   }

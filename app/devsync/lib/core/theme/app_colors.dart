@@ -35,22 +35,22 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color warning;
   final Color error;
 
-  // Light theme colors.
+  // Light theme colors (crisp high-contrast daylight palette).
   static const AppColors light = AppColors(
-    primary: Color(0xFF315BDB),
-    primaryPressed: Color(0xFF2548B8),
-    darkBlueAccent: Color(0xFF173B9A),
+    primary: Color(0xFF2563EB),
+    primaryPressed: Color(0xFF1D4ED8),
+    darkBlueAccent: Color(0xFF1E3A8A),
     onPrimary: Color(0xFFFFFFFF),
     backgroundPrimary: Color(0xFFFFFFFF),
-    surface: Color(0xFFF5F7FC),
-    secondarySurface: Color(0xFFF5F7FC),
-    subtleBlueSurface: Color(0xFFEEF3FF),
-    textPrimary: Color(0xFF17233D),
-    textSecondary: Color(0xFF65718A),
-    border: Color(0xFFDDE4F2),
-    success: Color(0xFF16845B),
-    warning: Color(0xFFA86512),
-    error: Color(0xFFC43D4B),
+    surface: Color(0xFFF3F6FB),
+    secondarySurface: Color(0xFFEDF2FA),
+    subtleBlueSurface: Color(0xFFE8F0FE),
+    textPrimary: Color(0xFF0F172A),
+    textSecondary: Color(0xFF475569),
+    border: Color(0xFFCFD8E6),
+    success: Color(0xFF0F766E),
+    warning: Color(0xFFB45309),
+    error: Color(0xFFDC2626),
   );
 
   // Dark theme colors.

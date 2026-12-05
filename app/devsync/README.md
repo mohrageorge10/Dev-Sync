@@ -1,4 +1,35 @@
-# DevSync — AI-Powered Developer Collaboration & Team-Building Platform
+<div align="center">
+  <table>
+    <tr>
+      <td align="center" width="200">
+        <img src="assets/images/dark_logo.png" alt="DevSync Light Theme Logo" width="130" />
+        <br />
+        <sub><strong>☀️ Light Theme</strong></sub>
+      </td>
+      <td align="center" width="200">
+        <img src="assets/images/light_logo.png" alt="DevSync Dark Theme Logo" width="130" />
+        <br />
+        <sub><strong>🌙 Dark Theme</strong></sub>
+      </td>
+    </tr>
+  </table>
+</div>
+
+<h1 align="center">DevSync</h1>
+
+<p align="center">
+  <strong>AI-Powered Developer Collaboration &amp; Team-Building Platform</strong>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Flutter-3.x-02569B?style=flat-square&logo=flutter&logoColor=white" alt="Flutter" />
+  <img src="https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore%20%7C%20FCM-FFCA28?style=flat-square&logo=firebase&logoColor=black" alt="Firebase" />
+  <img src="https://img.shields.io/badge/n8n-AI%20%26%20Push%20Workflows-EA4B71?style=flat-square&logo=n8n&logoColor=white" alt="n8n" />
+  <img src="https://img.shields.io/badge/Google%20Gemini-3.5%20Flash%20Lite-4285F4?style=flat-square&logo=google&logoColor=white" alt="Gemini" />
+  <img src="https://img.shields.io/badge/DEPI-Graduation%20Project-0F766E?style=flat-square" alt="DEPI" />
+</p>
+
+---
 
 DevSync is a cross-platform Flutter application built for the **Digital Egypt Pioneers Initiative (DEPI)** graduation project. It helps developers, designers, and engineers discover real-world projects, match with complementary teammates using AI, manage sprint tasks, and collaborate in real time.
 
