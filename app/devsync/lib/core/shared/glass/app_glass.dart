@@ -18,11 +18,11 @@ class GlassScaffoldBackground extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = themeDarkFactor(context);
-    final baseTop = Color.lerp(const Color(0xFFEAF1FF), const Color(0xFF070D1B), t)!;
-    final baseMid = Color.lerp(const Color(0xFFF4F7FD), const Color(0xFF0B1325), t)!;
-    final baseBot = Color.lerp(const Color(0xFFEEF2FF), const Color(0xFF090F1E), t)!;
-    final sapphireAlpha = lerpDouble(0.20, 0.24, t)!;
-    final accentAlpha = lerpDouble(0.16, 0.18, t)!;
+    final baseTop = Color.lerp(const Color(0xFFEAF0FA), const Color(0xFF070D1B), t)!;
+    final baseMid = Color.lerp(const Color(0xFFF1F5FC), const Color(0xFF0B1325), t)!;
+    final baseBot = Color.lerp(const Color(0xFFE7EEF9), const Color(0xFF090F1E), t)!;
+    final sapphireAlpha = lerpDouble(0.14, 0.24, t)!;
+    final accentAlpha = lerpDouble(0.10, 0.18, t)!;
 
     return Stack(
       fit: StackFit.expand,
@@ -122,21 +122,20 @@ class GlassContainer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = context.colors;
     final t = themeDarkFactor(context);
     final baseTint =
         tintColor ?? Color.lerp(Colors.white, const Color(0xFF1E293B), t)!;
-    final topAlpha = opacity ?? lerpDouble(0.76, 0.58, t)!;
-    final botAlpha = (topAlpha - 0.14).clamp(0.16, 0.92);
+    final topAlpha = opacity ?? lerpDouble(0.95, 0.58, t)!;
+    final botAlpha = (topAlpha - lerpDouble(0.06, 0.14, t)!).clamp(0.16, 0.96);
     final resolvedBorder =
         borderColor ??
         Color.lerp(
-          Colors.white.withValues(alpha: 0.85),
+          const Color(0xFFD2DCEB),
           Colors.white.withValues(alpha: 0.14),
           t,
         )!;
     final shadowColor = Color.lerp(
-      c.primary.withValues(alpha: 0.07),
+      const Color(0xFF0F172A).withValues(alpha: 0.065),
       Colors.black.withValues(alpha: 0.28),
       t,
     )!;

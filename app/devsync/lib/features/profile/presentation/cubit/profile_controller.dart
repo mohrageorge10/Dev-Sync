@@ -46,8 +46,11 @@ class ProfileController extends ChangeNotifier {
 
   // Technical profile.
   String? track;
-  String? subTrack;
+  final Set<String> subTracks = {};
   final Set<String> secondaryTracks = {};
+
+  // Backward-compatible combined specialization label.
+  String? get subTrack => subTracks.isEmpty ? null : subTracks.join(' • ');
   String? level;
   final Map<String, String> languages = {};
   final List<String> customLanguages = [];
@@ -133,10 +136,18 @@ class ProfileController extends ChangeNotifier {
           ? rawTrack.trim()
           : null;
 
-      final rawSubTrack = doc['subTrack']?.toString();
-      subTrack = (rawSubTrack != null && rawSubTrack.trim().isNotEmpty)
-          ? rawSubTrack.trim()
-          : null;
+      subTracks.clear();
+      final rawSubTracks = _stringList(doc['subTracks']);
+      if (rawSubTracks.isNotEmpty) {
+        subTracks.addAll(rawSubTracks);
+      } else {
+        final rawSubTrack = doc['subTrack']?.toString();
+        if (rawSubTrack != null && rawSubTrack.trim().isNotEmpty) {
+          for (final part in rawSubTrack.split('•')) {
+            if (part.trim().isNotEmpty) subTracks.add(part.trim());
+          }
+        }
+      }
 
       secondaryTracks
         ..clear()
@@ -234,6 +245,7 @@ class ProfileController extends ChangeNotifier {
       FirebaseConstants.fieldPhotoUrl: photoUrl,
       if (track != null) FirebaseConstants.fieldTrack: track,
       'subTrack': subTrack,
+      'subTracks': subTracks.toList(),
       'secondaryTracks': secondaryTracks.toList(),
       if (level != null) FirebaseConstants.fieldLevel: level,
       FirebaseConstants.fieldLanguages: languages,
@@ -279,7 +291,7 @@ class ProfileController extends ChangeNotifier {
     avatarBytes = null;
     photoUrl = null;
     track = null;
-    subTrack = null;
+    subTracks.clear();
     secondaryTracks.clear();
     level = null;
     languages.clear();
@@ -403,7 +415,7 @@ class ProfileController extends ChangeNotifier {
 
   // Technical profile mutators.
   void setTrack(String value) => _update(() {
-    if (track != value) subTrack = null;
+    if (track != value) subTracks.clear();
     secondaryTracks.remove(value);
     track = value;
   });
@@ -414,8 +426,16 @@ class ProfileController extends ChangeNotifier {
         : secondaryTracks.add(value),
   );
 
-  void setSubTrack(String? value) =>
-      _update(() => subTrack = subTrack == value ? null : value);
+  void toggleSubTrack(String value) => _update(() {
+    if (!subTracks.remove(value)) {
+      subTracks.add(value);
+    }
+  });
+
+  void setSubTrack(String? value) {
+    if (value == null || value.trim().isEmpty) return;
+    toggleSubTrack(value);
+  }
 
   void setLevel(String value) => _update(() => level = value);
 
@@ -672,7 +692,7 @@ class ProfileController extends ChangeNotifier {
           allSkills.isNotEmpty);
 
   List<String> get allSkills => {
-    if (subTrack != null && subTrack!.isNotEmpty) subTrack!,
+    ...subTracks,
     ...languages.keys,
     ...frameworks,
     ...verifiedSkills,

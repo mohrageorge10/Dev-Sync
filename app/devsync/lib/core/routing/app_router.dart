@@ -65,6 +65,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 class AppRouter {
   Route generateRoute(RouteSettings settings) {
     switch (settings.name) {
+      case '/':
       case AppRoutes.splash:
         return AppPageRoute(builder: (_) => const Splash(), settings: settings);
 

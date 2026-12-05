@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 
 // App-wide theme mode controller persisted via CacheHelper.
 class ThemeController extends ValueNotifier<ThemeMode> {
-  ThemeController._() : super(ThemeMode.light);
+  ThemeController._() : super(ThemeMode.dark);
 
   static final ThemeController instance = ThemeController._();
 
