@@ -8,6 +8,7 @@ import 'package:devsync/core/theme/app_styles.dart';
 import 'package:devsync/features/discover_project/presentation/cubit/discover/discover_cubit.dart';
 import 'package:devsync/features/discover_project/presentation/cubit/discover/discover_state.dart';
 import 'package:devsync/features/discover_project/presentation/widgets/advanced_project.dart';
+import 'package:devsync/features/discover_project/presentation/widgets/apply_project_sheet.dart';
 import 'package:devsync/features/discover_project/presentation/widgets/cancel_application_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -148,12 +149,21 @@ class AdvancedProjectsList extends StatelessWidget {
                       );
                       return;
                     }
-                    cubit.applyToProject(project.id);
+                    final res = await showApplyProjectSheet(
+                      context,
+                      project: project,
+                    );
+                    if (res == null || !context.mounted) return;
+                    cubit.applyToProject(
+                      project.id,
+                      pitch: res.pitch,
+                      role: res.role,
+                    );
                     AppFeedback.show(
                       context,
                       title: 'Application sent',
                       message:
-                          'Your request to join "${project.title}" was sent.',
+                          'Applied as ${res.role} to join "${project.title}".',
                       type: AppFeedbackType.success,
                     );
                   },

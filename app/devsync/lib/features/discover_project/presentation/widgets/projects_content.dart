@@ -5,6 +5,7 @@ import 'package:devsync/core/shared/feedback/app_feedback.dart';
 import 'package:devsync/features/discover_project/data/model/project_model.dart';
 import 'package:devsync/features/discover_project/presentation/cubit/discover/discover_cubit.dart';
 import 'package:devsync/features/discover_project/presentation/cubit/discover/discover_state.dart';
+import 'package:devsync/features/discover_project/presentation/widgets/apply_project_sheet.dart';
 import 'package:devsync/features/discover_project/presentation/widgets/cancel_application_dialog.dart';
 import 'package:devsync/features/discover_project/presentation/widgets/discover_list.dart';
 import 'package:devsync/features/discover_project/presentation/widgets/project_card.dart';
@@ -64,11 +65,20 @@ class ProjectsContent extends StatelessWidget {
                   );
                   return;
                 }
-                cubit.applyToProject(project.id);
+                final res = await showApplyProjectSheet(
+                  context,
+                  project: project,
+                );
+                if (res == null || !context.mounted) return;
+                cubit.applyToProject(
+                  project.id,
+                  pitch: res.pitch,
+                  role: res.role,
+                );
                 AppFeedback.show(
                   context,
                   title: 'Application sent',
-                  message: 'Your request to join "${project.title}" was sent.',
+                  message: 'Applied as ${res.role} to join "${project.title}".',
                   type: AppFeedbackType.success,
                 );
               },

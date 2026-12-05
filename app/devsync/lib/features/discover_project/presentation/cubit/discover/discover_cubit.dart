@@ -210,12 +210,17 @@ class DiscoverCubit extends Cubit<DiscoverState> {
       ? state.filterProjects(draft).length
       : state.filterDevelopers(draft).length;
 
-  // Apply to project and persist request in Firestore.
-  Future<void> applyToProject(String id, {String? pitch}) async {
+  // Apply to project for a specific open role and persist request in Firestore.
+  Future<void> applyToProject(String id, {String? pitch, String? role}) async {
     if (state.appliedProjectIds.contains(id)) return;
     emit(state.copyWith(appliedProjectIds: {...state.appliedProjectIds, id}));
     final project = state.allProjects.where((p) => p.id == id).firstOrNull;
-    await _repo?.applyToProject(id, projectTitle: project?.title, pitch: pitch);
+    await _repo?.applyToProject(
+      id,
+      projectTitle: project?.title,
+      pitch: pitch,
+      role: role,
+    );
   }
 
   // Withdraw project application and remove request from Firestore.
@@ -240,17 +245,22 @@ class DiscoverCubit extends Cubit<DiscoverState> {
     await _repo?.toggleSaved(id, kind: 'developer');
   }
 
-  // Invite a developer to a specific owned project and persist in Firestore.
+  // Invite a developer to a specific owned project role and persist in Firestore.
   Future<void> inviteDeveloper({
     required DeveloperModel developer,
     required ProjectModel project,
+    String? role,
   }) async {
     emit(
       state.copyWith(
         invitedDeveloperIds: {...state.invitedDeveloperIds, developer.id},
       ),
     );
-    await _repo?.inviteDeveloper(developer: developer, project: project);
+    await _repo?.inviteDeveloper(
+      developer: developer,
+      project: project,
+      role: role,
+    );
   }
 
   Set<String> _toggled(Set<String> set, String id) =>

@@ -320,17 +320,21 @@ class _ProjectDetailsView extends StatelessWidget {
                             trailingIcon: Icons.arrow_forward_rounded,
                             isDisabled: !canApply,
                             onPressed: () async {
-                              final pitch = await showApplyProjectSheet(
+                              final res = await showApplyProjectSheet(
                                 context,
                                 project: project,
                               );
-                              if (pitch == null || !context.mounted) return;
-                              cubit.applyToProject(project.id, pitch: pitch);
+                              if (res == null || !context.mounted) return;
+                              cubit.applyToProject(
+                                project.id,
+                                pitch: res.pitch,
+                                role: res.role,
+                              );
                               AppFeedback.show(
                                 context,
                                 title: 'Application sent',
                                 message:
-                                    'Your request to join "${project.title}" was sent.',
+                                    'Applied as ${res.role} to join "${project.title}".',
                                 type: AppFeedbackType.success,
                               );
                             },

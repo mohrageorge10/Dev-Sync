@@ -115,7 +115,7 @@ class BuilderTile extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     '${builder.displayHandle} · $percent% match'
-                    '${builder.availableNow ? ' · Available' : ''}',
+                    '${builder.availableNow ? ' · Online' : ''}',
                     style: AppStyles.body11Secondary(context),
                   ),
                   if (builder.skills.isNotEmpty)
