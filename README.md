@@ -35,6 +35,14 @@ DevSync is a cross-platform Flutter application built for the **Digital Egypt Pi
 
 ---
 
+## Project Roadmap Infographic
+
+<p align="center">
+  <img src="docs/DevSync_DEPI_Roadmap_Infographic.png" alt="DevSync DEPI Graduation Project Roadmap Infographic" width="100%" />
+</p>
+
+---
+
 ## Key Features
 
 - **AI Suite (n8n Cloud + Google Gemini `gemini-3.5-flash-lite`):**
